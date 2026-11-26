@@ -309,6 +309,19 @@ describe('I4 — distance de Damerau-Levenshtein ≤ 2, domaine sans dernier lab
     expect(evaluerI4(entree, creerEmpreinte())).toBeNull();
   });
 
+  it('nom court (≤ 5 lettres) : distance 2 ne déclenche plus (edf, gmf, maif contre caf)', () => {
+    const caf = creerEmpreinte({ domaines: ['caf.fr'] });
+    for (const hote of ['edf.fr', 'gmf.fr', 'maif.fr']) {
+      expect(evaluerI4(creerEntree({ url: creerUrl({ hote, domaineEnregistrable: hote }) }), caf)).toBeNull();
+    }
+  });
+
+  it('nom court : distance 1 déclenche encore (caff.fr contre caf.fr)', () => {
+    const caf = creerEmpreinte({ domaines: ['caf.fr'] });
+    const r = evaluerI4(creerEntree({ url: creerUrl({ hote: 'caff.fr', domaineEnregistrable: 'caff.fr' }) }), caf);
+    expect(r).toMatchObject({ code: 'I4' });
+  });
+
   it('pas d\'URL (source mail) → pas de déclenchement', () => {
     expect(evaluerI4(creerEntree({ url: undefined, source: 'mail' }), creerEmpreinte())).toBeNull();
   });

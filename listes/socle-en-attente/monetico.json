@@ -25,11 +25,15 @@
   "racines_typo": [
     "monetico"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#034991",
+    "#e5ecf4",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": true,
-  "notes_verification": "Domaine confirmé par la recherche (monetico.com ; monetico-paiement.com ne résout pas). Libellés lus dans les extraits de recherche, page de connexion non lue.",
+  "notes_verification": "Domaine confirmé par la recherche (monetico.com ; monetico-paiement.com ne résout pas). Libellés lus dans les extraits de recherche, page de connexion non lue. Couleurs relevées automatiquement sur la page réelle le 17/11/2026.",
   "mode_verification_connexion": "verification-manuelle",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://www.monetico.com/fr/identification/authentification.html",

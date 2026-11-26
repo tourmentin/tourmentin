@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => {
       // 14.15 point 1 : deux dossiers de sortie distincts. Une propriété de
       // sûreté (« un testeur ne reçoit jamais un N3 actif ») ne doit pas
       // dépendre d'une étape qu'on se rappelle : seul dist/*-essai est remis.
-      outDir: `dist/${browser}-${publication.essaiLocal ? 'publication-test' : mesure ? 'mesure' : 'essai'}`,
+      outDir: `dist/${browser}-${publication.essaiLocal ? 'publication-test' : mesure ? 'mesure' : process.env.TOURMENTIN_FIREFOX_LISTE === '1' && browser === 'firefox' ? 'amo-liste' : 'essai'}`,
       emptyOutDir: true,
     },
     plugins: [crx({ manifest, browser }), corrigerPersistanceFirefox(browser)],

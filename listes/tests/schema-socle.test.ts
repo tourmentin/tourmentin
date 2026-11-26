@@ -18,7 +18,7 @@ const MARQUES_DESACTIVEES_ATTENDUES = ['chorus-pro', 'msa', 'timbres-fiscaux'];
 
 describe('schéma des empreintes de marque (listes/socle/*.json)', () => {
   it('trouve les douze fichiers attendus', () => {
-    expect(FICHIERS.length).toBe(12);
+    expect(FICHIERS.length).toBe(16);
   });
 
   it.each(FICHIERS)('%s respecte le schéma', (fichier) => {
@@ -40,12 +40,12 @@ describe('schéma des empreintes de marque (listes/socle/*.json)', () => {
     expect(partages, JSON.stringify(partages, null, 2)).toEqual([]);
   });
 
-  it('exactement les 9 marques attendues sont actives, 3 désactivées (chapitre 3)', () => {
+  it('exactement les 13 marques attendues sont actives, 3 désactivées (chapitre 3)', () => {
     const empreintes = FICHIERS.map((f) => empreinteSchema.parse(JSON.parse(readFileSync(join(DOSSIER_SOCLE, f), 'utf8'))));
     const actives = empreintes.filter(estActive).map((e) => e.id).sort();
     const desactivees = empreintes.filter((e) => !estActive(e)).map((e) => e.id).sort();
     expect(desactivees).toEqual([...MARQUES_DESACTIVEES_ATTENDUES].sort());
-    expect(actives.length).toBe(9);
+    expect(actives.length).toBe(13);
   });
 });
 

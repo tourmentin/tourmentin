@@ -2,7 +2,7 @@
   "id": "credit-mutuel",
   "libelle": "Crédit Mutuel",
   "criticite": 3,
-  "actif": false,
+  "actif": true,
   "domaines": [
     "creditmutuel.fr",
     "creditmutuel.com",
@@ -15,7 +15,6 @@
     "creditmutuel.com"
   ],
   "termes_forts": [
-    "safetrans",
     "connexion à votre espace client - crédit mutuel"
   ],
   "termes_faibles": [
@@ -28,16 +27,20 @@
     "identifiant",
     "mot de passe"
   ],
-  "format_identifiant": "",
+  "format_identifiant": "identifiant et mot de passe",
   "racines_typo": [
     "creditmutuel",
     "credit-mutuel"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#164194",
+    "#e30513",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": false,
-  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ; couleurs non relevées. Les marques du groupe (CIC, banques régionales) ne sont pas couvertes.",
+  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ;  Les marques du groupe (CIC, banques régionales) ne sont pas couvertes. Couleurs relevées automatiquement sur la page réelle le 17/11/2026.",
   "mode_verification_connexion": "lecture-automatisee",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://www.creditmutuel.fr/fr/authentification.html",

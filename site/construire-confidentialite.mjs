@@ -38,6 +38,13 @@ const corps = `<h1>Confidentialité</h1>
 <h2>${TITRE_CE_QUE_TOURMENTIN_LIT}</h2>
 <p>${TEXTE_CE_QUE_TOURMENTIN_LIT}</p>
 
+<h2>Pourquoi Chrome écrit « lire et modifier vos données sur tous les sites »</h2>
+<p>À l'installation, Chrome affiche : « Cette extension Chrome peut lire et modifier toutes vos données sur tous les sites Web ». Ce n'est pas une phrase de Tourmentin : c'est le texte fixe que Chrome affiche pour toute extension qui demande l'accès à tous les sites.</p>
+<p>Pourquoi Tourmentin demande cet accès :</p>
+<p><strong>Lire.</strong> Tourmentin doit regarder chaque page pour savoir si c'est une page de connexion qui imite un site officiel. Il ne peut pas savoir à l'avance quel site un pirate va copier.</p>
+<p><strong>« Modifier ».</strong> Tourmentin ajoute dans la page le bandeau d'alerte et le bandeau « C'est le bon site ». C'est la seule modification qu'il fait : il ne change ni les formulaires, ni ce que vous tapez, ni le contenu des pages.</p>
+<p>Oui, Tourmentin est intrusif, et il n'existe pas d'autre moyen de vous protéger au moment où vous êtes devant la page : il faut la regarder. En contrepartie, l'analyse se fait entièrement dans votre navigateur, vos mots de passe et ce que vous tapez ne quittent jamais votre appareil, et rien n'est envoyé sur vos pages sauf si vous décidez de déclarer une page (voir plus bas). Si vous pensez qu'il peut s'agir d'une arnaque, ne nous croyez pas sur parole : le code est public, allez le lire sur <a href="https://github.com/tourmentin/tourmentin">github.com/tourmentin/tourmentin</a>, ou demandez à votre assistant d'intelligence artificielle préféré de le lire pour vous.</p>
+
 <h2>Ce qui reste sur votre appareil</h2>
 <p>L'analyse d'une page se fait entièrement dans votre navigateur. Son résultat n'est pas envoyé. Tourmentin conserve sur votre appareil :</p>
 <p>vos réglages (envoi, journal, avertissement sur les pages de connexion) ; le résultat de l'analyse de chaque onglet ouvert et, pendant quinze minutes, l'adresse d'un site qui venait de ressembler à un service officiel, effacés à la fermeture du navigateur ; les listes de sites vérifiées téléchargées depuis tourmentin.fr ; un compteur du nombre de bandeaux affichés chaque jour ; la liste, sous forme d'empreintes tronquées qui ne permettent pas de relire les adresses, des pages de connexion pour lesquelles Tourmentin vous a déjà prévenu ; les déclarations que vous avez faites vous-même (« Cette page est frauduleuse », « Signaler comme site officiel »), avec l'adresse sans la partie après « ? » ou « # », le niveau d'alerte et le motif, que vous pouvez consulter dans les options.</p>
@@ -69,7 +76,7 @@ const corps = `<h1>Confidentialité</h1>
 
 <h2>Évolutions</h2>
 <p>Cette page sera mise à jour avant tout changement de ce qui est lu, conservé ou envoyé, et la date de la dernière mise à jour figurera ci-dessous. Le code de l'extension est public : chacun peut vérifier ce que cette page affirme.</p>
-<p>Dernière mise à jour : 16 novembre 2026.</p>`;
+<p>Dernière mise à jour : 19 novembre 2026.</p>`;
 
 mkdirSync(join(ICI, 'publie', 'confidentialite'), { recursive: true });
 writeFileSync(join(ICI, 'publie', 'confidentialite', 'index.html'), page('Confidentialité', corps));

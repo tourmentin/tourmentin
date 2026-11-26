@@ -19,12 +19,12 @@ afterEach(() => {
 const MARQUES_DESACTIVEES = ['chorus-pro', 'msa', 'timbres-fiscaux'];
 
 describe('genererSocle', () => {
-  it('n\'inclut que les 9 marques actives, triées par id', () => {
+  it('n\'inclut que les 13 marques actives, triées par id', () => {
     dossierTemporaire = mkdtempSync(join(tmpdir(), 'tourmentin-generer-'));
     const fichierPublie = join(dossierTemporaire, 'inexistant.json');
     const socle = genererSocle(DOSSIER_SOCLE_DEFAUT, fichierPublie, new Date('2026-09-12T00:00:00Z'));
 
-    expect(socle.entrees.length).toBe(9);
+    expect(socle.entrees.length).toBe(13);
     expect(socle.entrees.map((e) => (e as { id: string }).id)).toEqual(
       [...socle.entrees].map((e) => (e as { id: string }).id).sort(),
     );
@@ -54,7 +54,7 @@ describe('genererSocle', () => {
     const socle = genererSocle(DOSSIER_SOCLE_DEFAUT, fichierPublie, new Date('2026-09-12T00:00:00Z'));
 
     const idsPublies = socle.entrees.map((e) => (e as { id: string }).id);
-    expect(idsPublies.length).toBe(9);
+    expect(idsPublies.length).toBe(13);
     for (const idInactif of MARQUES_DESACTIVEES) {
       expect(idsPublies).not.toContain(idInactif);
     }

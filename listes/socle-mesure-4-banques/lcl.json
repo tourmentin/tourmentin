@@ -28,15 +28,19 @@
     "votre identifiant",
     "code personnel"
   ],
-  "format_identifiant": "",
+  "format_identifiant": "identifiant puis code personnel",
   "racines_typo": [
     "lcl"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#3b51d5",
+    "#1f368b",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": false,
-  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ; couleurs non relevées.",
+  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ;  Couleurs relevées automatiquement sur la page réelle le 17/11/2026.",
   "mode_verification_connexion": "lecture-automatisee",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://monespace.lcl.fr/connexion",

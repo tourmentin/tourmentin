@@ -110,6 +110,9 @@ export default defineManifest((env) => {
         data_collection_permissions: { required: ['browsingActivity', 'websiteContent'], optional: ['technicalAndInteraction'] },
       },
     };
+    // 14.91 : canal LISTÉ de addons.mozilla.org. AMO refuse `update_url` pour une version listée (les mises à jour passent par AMO) :
+    // TOURMENTIN_FIREFOX_LISTE=1 retire ce seul champ ; sans la variable, le manifeste reste strictement celui du canal non listé.
+    if (process.env.TOURMENTIN_FIREFOX_LISTE === '1') delete manifest.browser_specific_settings.gecko.update_url;
   }
 
   return manifest;

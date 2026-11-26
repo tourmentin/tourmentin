@@ -44,12 +44,12 @@ afterEach(() => {
 });
 
 describe('node outils/generer.ts', () => {
-  it('écrit listes/publie/socle.json avec les 9 marques actives', () => {
+  it('écrit listes/publie/socle.json avec les 13 marques actives', () => {
     const { code } = executer('generer.ts');
     expect(code).toBe(0);
     expect(existsSync(FICHIER_PUBLIE)).toBe(true);
     const socle = JSON.parse(readFileSync(FICHIER_PUBLIE, 'utf8'));
-    expect(socle.entrees.length).toBe(9);
+    expect(socle.entrees.length).toBe(13);
     expect(socle.version).toMatch(/^\d{4}\.\d{2}\.\d{3}$/);
 
     const idsPublies = socle.entrees.map((e: { id: string }) => e.id);

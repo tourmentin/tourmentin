@@ -31,11 +31,15 @@
     "societe-generale",
     "sg-fr"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#e60028",
+    "#000000",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": true,
-  "notes_verification": "Domaine lu sur la page d'accueil réelle le 17/11/2026 ; page de connexion non lue (connexion intégrée ou construite en JavaScript, ou domaines régionaux non recensés) : laissée inactive jusqu'à vérification à la main (listes/verifier-socle.md). La marque est devenue « SG » (fusion avec le Crédit du Nord) : domaines du Crédit du Nord à recenser.",
+  "notes_verification": "Domaine lu sur la page d'accueil réelle le 17/11/2026 ; page de connexion non lue (connexion intégrée ou construite en JavaScript, ou domaines régionaux non recensés) : laissée inactive jusqu'à vérification à la main (listes/verifier-socle.md). La marque est devenue « SG » (fusion avec le Crédit du Nord) : domaines du Crédit du Nord à recenser. Couleurs relevées automatiquement sur la page réelle le 17/11/2026.",
   "mode_verification_connexion": "verification-manuelle",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://particuliers.sg.fr/",

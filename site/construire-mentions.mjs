@@ -30,7 +30,7 @@ const complet = page('Mentions légales', `<h1>Mentions légales</h1>
 <h2>Directeur de la publication</h2>
 <p>Pierre-Hervé Geoffroy, gérant.</p>
 <h2>Contact</h2>
-<p>Courriel : ${COURRIEL}<br>Téléphone : 04 76 55 33 94</p>
+<p>Courriel : ${COURRIEL}</p>
 <h2>Hébergeur</h2>
 <p>OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Société par actions simplifiée au capital de 50 000 000 €, immatriculée au registre du commerce et des sociétés de Lille Métropole sous le numéro 424 761 419. Coordonnées relevées sur le site d'OVHcloud (ovhcloud.com) le 11 octobre 2026.</p>
 <h2>Données</h2>

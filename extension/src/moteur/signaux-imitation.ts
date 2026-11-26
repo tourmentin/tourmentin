@@ -48,6 +48,9 @@ export function evaluerI3(entree: EntreeAnalyse, empreinte: EmpreinteMarque): Si
   return null;
 }
 
+/** Longueur (sans extension) en deçà de laquelle I4 n'accepte qu'une lettre de différence. */
+const LONGUEUR_NOM_COURT_I4 = 5;
+
 export function evaluerI4(entree: EntreeAnalyse, empreinte: EmpreinteMarque): SignalDeclenche | null {
   if (!entree.url) return null;
   const cible = sansDernierLabel(entree.url.domaineEnregistrable);
@@ -55,7 +58,9 @@ export function evaluerI4(entree: EntreeAnalyse, empreinte: EmpreinteMarque): Si
     if (entree.url.domaineEnregistrable === analyserHote(domaineMarque).domaineEnregistrable) continue;
     const reference = sansDernierLabel(analyserHote(domaineMarque).domaineEnregistrable);
     const distance = distanceDamerauLevenshtein(cible, reference);
-    if (distance <= 2) {
+    // Noms courts : deux lettres de différence représentent presque tout le nom (spec 5.3, v1.172).
+    const seuil = reference.length <= LONGUEUR_NOM_COURT_I4 ? 1 : 2;
+    if (distance <= seuil) {
       return { code: 'I4', poids: POIDS_IMITATION.I4, famille: 'lexicale-url', detail: `distance ${distance} de "${domaineMarque}"` };
     }
   }

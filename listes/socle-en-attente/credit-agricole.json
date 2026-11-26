@@ -29,11 +29,15 @@
     "creditagricole",
     "ca-"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#008a91",
+    "#007461",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": true,
-  "notes_verification": "Domaine lu sur la page d'accueil réelle le 17/11/2026 ; page de connexion non lue (connexion intégrée ou construite en JavaScript, ou domaines régionaux non recensés) : laissée inactive jusqu'à vérification à la main (listes/verifier-socle.md). Chaque caisse régionale a son propre domaine de connexion (comme la MSA) ; la page d'accueil nationale a expiré lors de la lecture.",
+  "notes_verification": "Domaine lu sur la page d'accueil réelle le 17/11/2026 ; page de connexion non lue (connexion intégrée ou construite en JavaScript, ou domaines régionaux non recensés) : laissée inactive jusqu'à vérification à la main (listes/verifier-socle.md). Chaque caisse régionale a son propre domaine de connexion (comme la MSA) ; la page d'accueil nationale a expiré lors de la lecture. Couleurs relevées automatiquement sur la page réelle le 17/11/2026 (fiabilité moyenne : à confirmer à la main).",
   "mode_verification_connexion": "verification-manuelle",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://www.credit-agricole.fr/",

@@ -28,16 +28,21 @@
     "mon identifiant",
     "mon mot de passe"
   ],
-  "format_identifiant": "",
+  "format_identifiant": "identifiant client puis mot de passe",
   "racines_typo": [
     "boursobank",
     "boursorama"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#003883",
+    "#d20073",
+    "#009de0",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": false,
-  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ; couleurs non relevées. Le contrôle « boursobank.com » du domaine principal vient du domaine de connexion lu ; boursorama.com est l'ancien nom, relevé sur la page d'accueil.",
+  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ;  Le contrôle « boursobank.com » du domaine principal vient du domaine de connexion lu ; boursorama.com est l'ancien nom, relevé sur la page d'accueil. Couleurs relevées automatiquement sur la page réelle le 17/11/2026.",
   "mode_verification_connexion": "lecture-automatisee",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://clients.boursobank.com/connexion/",

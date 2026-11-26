@@ -43,9 +43,9 @@ describe('chargerCorpus', () => {
 });
 
 describe('chargerRacines', () => {
-  it('lit les 12 empreintes du socle réel et leurs racines_typo', () => {
+  it('lit les 16 empreintes du socle réel et leurs racines_typo', () => {
     const empreintes = chargerRacines();
-    expect(empreintes).toHaveLength(12);
+    expect(empreintes).toHaveLength(16);
     const impots = empreintes.find((e) => e.id === 'impots-gouv');
     expect(impots?.racines_typo).toContain('dgfip');
   });

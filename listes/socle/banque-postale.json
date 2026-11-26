@@ -2,7 +2,7 @@
   "id": "banque-postale",
   "libelle": "La Banque Postale",
   "criticite": 3,
-  "actif": false,
+  "actif": true,
   "domaines": [
     "labanquepostale.fr",
     "voscomptesenligne.labanquepostale.fr"
@@ -33,11 +33,15 @@
     "banquepostale",
     "banque-postale"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#0072af",
+    "#39a8e5",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": false,
-  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ; couleurs non relevées.",
+  "notes_verification": "Domaine et libellés lus sur la page de connexion réelle le 17/11/2026 (lecture automatisée) ;  Couleurs relevées automatiquement sur la page réelle le 17/11/2026.",
   "mode_verification_connexion": "lecture-automatisee",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://voscomptesenligne.labanquepostale.fr/voscomptes/canalXHTML/identif.ea?origin=particuliers",

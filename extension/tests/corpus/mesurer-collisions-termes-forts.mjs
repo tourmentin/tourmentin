@@ -30,11 +30,14 @@ import { armerFiletDeSecurite } from './filet-de-securite.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE_PROJET = join(ICI, '..', '..', '..');
-const DOSSIER_SOCLE = join(RACINE_PROJET, 'listes', 'socle');
+// Options : --socle=DOSSIER (autre jeu d'empreintes) et --suffixe=NOM (résultats, cache et rapport séparés, sans toucher aux relevés existants).
+const OPT = (nom) => process.argv.slice(2).find((a) => a.startsWith('--' + nom + '='))?.split('=').slice(1).join('=');
+const SUFFIXE = OPT('suffixe') ? '-' + OPT('suffixe') : '';
+const DOSSIER_SOCLE = OPT('socle') ?? join(RACINE_PROJET, 'listes', 'socle');
 const CORPUS_CSV = join(RACINE_PROJET, 'corpus', 'corpus-legitimes-v3.csv');
 const DOSSIER_DOCS = join(RACINE_PROJET, 'docs');
-const CACHE = join(ICI, '.cache', 'collisions-termes-forts');
-const FICHIER_RESULTATS = join(ICI, 'collisions-termes-forts.jsonl');
+const CACHE = join(ICI, '.cache', 'collisions-termes-forts' + SUFFIXE);
+const FICHIER_RESULTATS = join(ICI, 'collisions-termes-forts' + SUFFIXE + '.jsonl');
 
 const TIMEOUT_NAVIGATION_MS = 15_000;
 const CONCURRENCE = 4;
@@ -231,7 +234,7 @@ async function main() {
   lignes.push('');
 
   mkdirSync(DOSSIER_DOCS, { recursive: true });
-  const chemin = join(DOSSIER_DOCS, `COLLISIONS-TERMES-FORTS-${new Date().toISOString().slice(0, 10)}.md`);
+  const chemin = join(DOSSIER_DOCS, `COLLISIONS-TERMES-FORTS${SUFFIXE.toUpperCase()}-${new Date().toISOString().slice(0, 10)}.md`);
   writeFileSync(chemin, lignes.join('\n'), 'utf8');
   console.log(`\nRapport écrit : ${chemin}`);
   console.log(`${lignesTermes.length} terme(s) en collision, ${sansCollision.length} sans collision, ${lignesDomaines.length} entrée(s) « domaine propre cité ».`);

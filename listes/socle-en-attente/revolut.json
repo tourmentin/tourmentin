@@ -25,11 +25,14 @@
   "racines_typo": [
     "revolut"
   ],
-  "couleurs": [],
+  "couleurs": [
+    "#191c1f",
+    "#ffffff"
+  ],
   "franceconnect": false,
   "espaces_multiples": [],
   "a_verifier": true,
-  "notes_verification": "Domaine lu sur la page d'accueil réelle le 17/11/2026 ; page de connexion non lue (connexion intégrée ou construite en JavaScript, ou domaines régionaux non recensés) : laissée inactive jusqu'à vérification à la main (listes/verifier-socle.md). Connexion par application et par app.revolut.com (non lue).",
+  "notes_verification": "Domaine lu sur la page d'accueil réelle le 17/11/2026 ; page de connexion non lue (connexion intégrée ou construite en JavaScript, ou domaines régionaux non recensés) : laissée inactive jusqu'à vérification à la main (listes/verifier-socle.md). Connexion par application et par app.revolut.com (non lue). Couleurs relevées automatiquement sur la page réelle le 17/11/2026 (fiabilité faible : site noir et blanc, à confirmer à la main).",
   "mode_verification_connexion": "verification-manuelle",
   "date_verification_connexion": "2026-11-17",
   "url_connexion": "https://www.revolut.com/fr-FR/",
