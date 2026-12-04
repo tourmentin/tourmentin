@@ -9,10 +9,9 @@
 //
 // Ne signe pas la liste : un fichier embarqué dans le paquet de l'extension a
 // déjà l'intégrité que lui donne la signature du store (Chrome Web Store /
-// AMO). La signature Ed25519 (listes/outils/signer.ts, déjà prête) sert au
-// scénario du lot L9 — une liste téléchargée depuis un CDN, où la menace est
-// différente (CDN compromis, interception réseau) et où la vérification a
-// vraiment un rôle à jouer.
+// AMO). La signature Ed25519 sert aux listes téléchargées (officiels.json,
+// frauduleux.json), signées par listes/outils/publier.ts (spec 14.33), où la
+// menace est différente (serveur compromis, interception réseau).
 import { execSync } from 'node:child_process';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

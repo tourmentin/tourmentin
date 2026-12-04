@@ -79,9 +79,12 @@ r = await api('PATCH', `/addons/addon/${encodeURIComponent(ID)}/versions/${versi
 // 4. politique de confidentialité
 r = await api('PATCH', `/addons/addon/${encodeURIComponent(ID)}/eula_policy/`, meta.eula_policy); montre('PATCH politique', r);
 // 5. captures
+// Une fiche existante garde ses captures : seules les manquantes sont envoyées (sinon chaque version les doublait).
 const vis = new URL('../chrome-web-store/visuels/', import.meta.url);
+const dejaEnLigne = (await api('GET', `/addons/addon/${encodeURIComponent(ID)}/?lang=fr`)).j.previews?.length ?? 0;
 let pos = 1;
 for (const n of ['capture-1-site-officiel-1280x800.png', 'capture-2-alerte-n2-1280x800.png', 'capture-3-bandeau-connexion-1280x800.png']) {
+  if (pos <= dejaEnLigne) { console.log('capture déjà en ligne :', n); pos++; continue; }
   f = new FormData(); f.set('image', fichier(new URL(n, vis), 'image/png'), n); f.set('position', String(pos++));
   r = await api('POST', `/addons/addon/${encodeURIComponent(ID)}/previews/`, undefined, { form: f }); montre('POST capture ' + n, r);
 }

@@ -9,6 +9,9 @@ coverage/
 listes/publie/
 extension/src/listes/socle.genere.json
 cle-privee*
+# Audit L1 (14.96) : clé chiffrée des listes et son dossier, jamais dans le dépôt.
+cle-listes*
+**/Tourmentin-cle/**
 *.pem
 extension/tests/corpus/resultats.jsonl
 extension/tests/corpus/mesure-latence.jsonl

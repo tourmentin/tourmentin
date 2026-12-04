@@ -34,3 +34,14 @@ describe('extraireTexteVisible', () => {
     expect(extraireTexteVisible(doc)).toBe('Espace Particulier');
   });
 });
+
+describe('audit E7 (v1.176) — ce que l\'usager tape n\'entre pas dans le texte visible', () => {
+  it('textarea et zones contenteditable exclues ; contenteditable="false" reste du texte', () => {
+    const doc = new JSDOM('<body><p>Titre</p><textarea>mon mot de passe secret</textarea><div contenteditable="true">saisie libre</div><div contenteditable>autre saisie</div><div contenteditable="false">texte figé</div></body>').window.document;
+    const t = extraireTexteVisible(doc);
+    expect(t).toContain('Titre');
+    expect(t).toContain('texte figé');
+    expect(t).not.toContain('secret');
+    expect(t).not.toContain('saisie');
+  });
+});

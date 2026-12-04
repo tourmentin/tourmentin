@@ -17,12 +17,57 @@
 import { analyserHote } from '../moteur/domaine.js';
 import type { EmpreinteMarque } from '../moteur/types.js';
 
-const ID_HOTE = 'tourmentin-bandeau-n2';
-/** 14.22 B : le bandeau de connexion est un second hôte de Tourmentin ; ses insertions et retraits sont aussi internes. */
-export const ID_HOTE_CONNEXION = 'tourmentin-bandeau-connexion';
-/** 14.37 point 4 : le bandeau rouge d'un site frauduleux signalé est un troisième hôte de Tourmentin. */
-export const ID_HOTE_FRAUDULEUX = 'tourmentin-bandeau-frauduleux';
-const IDS_INTERNES = new Set([ID_HOTE, ID_HOTE_CONNEXION, ID_HOTE_FRAUDULEUX]);
+/**
+ * Sortes d'hôtes de Tourmentin : le bandeau N2, le bandeau de connexion (14.22 B), le bandeau rouge d'un site
+ * frauduleux signalé (14.37 point 4). Chaque hôte garde un `id` fixe (`tourmentin-bandeau-<sorte>`), qui sert aux essais
+ * en navigateur réel ; il ne sert jamais à reconnaître nos hôtes (E1). Audit du 27/11/2026 (E4) : une page pouvait masquer
+ * l'hôte par une règle CSS visant cet `id` ; c'est le style en ligne ci-dessous qui l'en empêche, pas l'`id`. Un `id`
+ * aléatoire n'aurait rien protégé de plus (un script de la page trouve l'hôte parmi les enfants du document).
+ */
+export type SorteHote = 'n2' | 'connexion' | 'frauduleux';
+const SORTE_N2: SorteHote = 'n2';
+export const SORTE_HOTE_CONNEXION: SorteHote = 'connexion';
+export const SORTE_HOTE_FRAUDULEUX: SorteHote = 'frauduleux';
+/**
+ * Audit du 27/11/2026 (E1) : nos hôtes sont reconnus par RÉFÉRENCE, jamais par leur `id`. Une page qui
+ * injecte un élément portant un `id` qui ressemble aux nôtres (avec un formulaire dedans) ne doit pas faire passer
+ * ses mutations pour les nôtres, ni faire croire qu'un bandeau est déjà affiché (règle 5 du projet).
+ */
+const HOTES_TOURMENTIN = new WeakMap<Node, SorteHote>();
+
+/**
+ * E4 : styles en ligne marqués !important sur l'hôte. Dans la cascade CSS, une déclaration en ligne importante
+ * l'emporte sur toute règle importante d'une feuille de la page : la page ne peut plus masquer, rendre transparent,
+ * déplacer ni déformer l'hôte par CSS. Le contenu du bandeau, lui, est dans une racine fantôme fermée.
+ */
+const STYLE_HOTE = [
+  'all: initial', 'display: block', 'visibility: visible', 'opacity: 1', 'position: static', 'transform: none',
+  'filter: none', 'clip-path: none', 'mask: none', 'contain: none', 'pointer-events: auto',
+].map((d) => `${d} !important`).join('; ');
+
+/** Crée un hôte de bandeau Tourmentin et l'enregistre comme interne. */
+export function creerHoteTourmentin(sorte: SorteHote): HTMLDivElement {
+  const hote = document.createElement('div');
+  hote.id = `tourmentin-bandeau-${sorte}`;
+  hote.setAttribute('style', STYLE_HOTE);
+  HOTES_TOURMENTIN.set(hote, sorte);
+  return hote;
+}
+
+/** Notre hôte est-il toujours dans le document courant ? (un faux élément de la page ne compte pas) */
+export function hoteToujoursAffiche(hote: HTMLElement | undefined): boolean {
+  return hote !== undefined && hote.isConnected && hote.ownerDocument === document;
+}
+
+/** Hôtes Tourmentin présents dans le document, d'une sorte donnée (pour les tests et le diagnostic). */
+export function hotesTourmentin(sorte: SorteHote): Element[] {
+  return Array.from(document.documentElement.children).filter((e) => HOTES_TOURMENTIN.get(e) === sorte);
+}
+
+/** Vrai seulement pour un hôte créé par Tourmentin (jamais d'après l'`id`). */
+export function estHoteTourmentin(n: Node): boolean {
+  return HOTES_TOURMENTIN.has(n);
+}
 
 /** 14.12 : « et d'autres adresses » seulement si la marque a plusieurs domaines enregistrables distincts. */
 export function adresseOfficielle(marque: EmpreinteMarque): { principal: string; aDautresDomaines: boolean } {
@@ -120,10 +165,12 @@ function spanAdresse(texte: string): HTMLElement {
 // module, pas un attribut du DOM : la page hostile ne doit pas pouvoir lire
 // quelle marque a été détectée.
 let cleAffichee: string | undefined;
+let hoteAffiche: HTMLElement | undefined;
 
 /** Retire le bandeau s'il est affiché ; sans effet sinon. */
 export function retirerBandeau(): void {
-  document.getElementById(ID_HOTE)?.remove();
+  hoteAffiche?.remove();
+  hoteAffiche = undefined;
   cleAffichee = undefined;
 }
 
@@ -139,7 +186,7 @@ export function mutationsInternes(mutations: MutationRecord[]): boolean {
   if (mutations.length === 0) return false;
   return mutations.every((m) => {
     const noeuds = [...m.addedNodes, ...m.removedNodes];
-    return noeuds.length > 0 && noeuds.every((n) => n.nodeType === 1 && IDS_INTERNES.has((n as Element).id));
+    return noeuds.length > 0 && noeuds.every((n) => estHoteTourmentin(n));
   });
 }
 
@@ -157,10 +204,10 @@ export function afficherBandeauN2(
 ): void {
   const cle = `${marque.id}|${hoteReel}`;
   // Déjà affiché à l'identique : ne rien toucher au DOM (idempotent).
-  if (cleAffichee === cle && document.getElementById(ID_HOTE)) return;
+  if (cleAffichee === cle && hoteToujoursAffiche(hoteAffiche)) return;
   retirerBandeau();
-  const hote = document.createElement('div');
-  hote.id = ID_HOTE;
+  const hote = creerHoteTourmentin(SORTE_N2);
+  hoteAffiche = hote;
   const racine = hote.attachShadow({ mode: 'closed' });
   construireContenuBandeau(racine, marque, hoteReel, () => { retirerBandeau(); surFermeture(); }, ouvrirAide);
   document.documentElement.append(hote);

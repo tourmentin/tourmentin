@@ -8,9 +8,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "generer": "node outils/generer.ts",
-    "signer": "node outils/signer.ts",
-    "verifier": "node outils/verifier.ts"
+    "generer": "node outils/generer.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -19,7 +17,6 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
-    "@noble/curves": "^2.4.0",
     "zod": "^4.6.2"
   }
 }

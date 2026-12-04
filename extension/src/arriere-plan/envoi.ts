@@ -9,6 +9,7 @@
 // mémoire de 15 minutes pour afficher ou non les boutons de rôle.
 import type { RapportDeclaration } from './rapport.js';
 import { appelerApi, type ModeEnvoi, type ReponseApi } from './reseau.js';
+import { enFile } from './file-attente.js';
 import {
   clePubliqueBase64Url, genererPaire, identifiantInstallation, preuveEnregistrement, signer, type DomaineSignature, type PaireInstallation,
 } from './signature.js';
@@ -36,33 +37,40 @@ function ouvrirBase(): Promise<IDBDatabase> {
   });
 }
 
-async function lireCle(): Promise<(PaireInstallation & { cleBrute: string }) | undefined> {
+/** Audit du 27/11/2026 (E8) : la connexion est fermée après chaque opération (elle restait ouverte, une par appel). */
+async function avecBase<T>(operation: (base: IDBDatabase) => Promise<T>): Promise<T> {
   const base = await ouvrirBase();
-  return new Promise((resolve, reject) => {
+  try {
+    return await operation(base);
+  } finally {
+    base.close();
+  }
+}
+
+function lireCle(): Promise<(PaireInstallation & { cleBrute: string }) | undefined> {
+  return avecBase((base) => new Promise((resolve, reject) => {
     const r = base.transaction('cles').objectStore('cles').get('installation');
     r.onsuccess = () => resolve(r.result as (PaireInstallation & { cleBrute: string }) | undefined);
     r.onerror = () => reject(r.error);
-  });
+  }));
 }
 
-async function ecrireCle(valeur: PaireInstallation & { cleBrute: string }): Promise<void> {
-  const base = await ouvrirBase();
-  return new Promise((resolve, reject) => {
+function ecrireCle(valeur: PaireInstallation & { cleBrute: string }): Promise<void> {
+  return avecBase((base) => new Promise((resolve, reject) => {
     const t = base.transaction('cles', 'readwrite');
     t.objectStore('cles').put(valeur, 'installation');
     t.oncomplete = () => resolve();
     t.onerror = () => reject(t.error);
-  });
+  }));
 }
 
-async function effacerCle(): Promise<void> {
-  const base = await ouvrirBase();
-  return new Promise((resolve, reject) => {
+function effacerCle(): Promise<void> {
+  return avecBase((base) => new Promise((resolve, reject) => {
     const t = base.transaction('cles', 'readwrite');
     t.objectStore('cles').delete('installation');
     t.oncomplete = () => resolve();
     t.onerror = () => reject(t.error);
-  });
+  }));
 }
 
 async function lireEtat(): Promise<EtatInstallation | undefined> {
@@ -75,8 +83,15 @@ async function ecrireEtat(etat: EtatInstallation): Promise<void> {
 
 // ------------------------------------------------------------------ installation
 
-/** Crée la paire de clés si elle n'existe pas (aucune requête). */
-async function paireInstallation(): Promise<{ paire: PaireInstallation; cleBrute: string; id: string }> {
+/**
+ * Crée la paire de clés si elle n'existe pas (aucune requête). Audit du 27/11/2026 (E8) : sérialisé, sinon deux envois
+ * simultanés au premier usage créaient deux paires et la seconde écrasait la première déjà enregistrée au serveur.
+ */
+function paireInstallation(): Promise<{ paire: PaireInstallation; cleBrute: string; id: string }> {
+  return enFile('installation:cle', creerOuLirePaire);
+}
+
+async function creerOuLirePaire(): Promise<{ paire: PaireInstallation; cleBrute: string; id: string }> {
   let stockee = await lireCle();
   if (!stockee) {
     const paire = await genererPaire();
@@ -219,9 +234,12 @@ export async function lireProposition(mode: ModeEnvoi): Promise<{ proposee: bool
 }
 
 /** Oublie la clé et la liaison de cette installation (aucune requête). Le serveur garde l'ancienne entrée. */
-export async function delierInstallation(): Promise<void> {
-  await effacerCle();
-  await chrome.storage.local.remove('installation');
+export function delierInstallation(): Promise<void> {
+  // Même file que la création : un déliement ne croise jamais une création de paire en cours.
+  return enFile('installation:cle', async () => {
+    await effacerCle();
+    await chrome.storage.local.remove('installation');
+  });
 }
 
 export async function etatLiaison(): Promise<{ lie: boolean; role: Role | null }> {

@@ -229,6 +229,7 @@ document.getElementById('information-listes-premier-lancement')!.hidden = URL_PU
 const LIBELLE_REJET: Record<string, string> = {
   reseau: 'téléchargement impossible', cle: 'clé de vérification absente ou invalide', taille: 'fichier trop gros', json: 'fichier illisible', format: 'format invalide',
   liste: 'mauvais type de liste', entree: 'entrée invalide', signature: 'signature invalide, liste ignorée', 'retour-arriere': 'version plus ancienne que celle appliquée, ignorée',
+  perimee: 'liste générée il y a plus de 6 mois (appliquée quand même)',
 };
 void (async () => {
   const cible = document.getElementById('etat-listes')!;

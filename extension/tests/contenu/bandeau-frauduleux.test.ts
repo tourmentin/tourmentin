@@ -4,6 +4,9 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { mutationsInternes } from '../../src/contenu/bandeau.js';
 import { TEXTE_FRAUDULEUX, afficherBandeauFrauduleux, construireContenuBandeauFrauduleux, retirerBandeauFrauduleux } from '../../src/contenu/bandeau-frauduleux.js';
+import { hotesTourmentin, type SorteHote } from '../../src/contenu/bandeau.js';
+
+const hoteDe = (sorte: SorteHote): Element | null => hotesTourmentin(sorte)[0] ?? null;
 
 function installerDocumentGlobal(): Document {
   const dom = new JSDOM('<!doctype html><html><body></body></html>');
@@ -42,23 +45,57 @@ describe("bandeau rouge d'un site frauduleux signalé (14.37 point 4)", () => {
   it('afficher : un seul hôte dans la page, idempotent pour un même hôte, remplacé pour un autre, retiré à la fermeture', () => {
     const document = installerDocumentGlobal();
     afficherBandeauFrauduleux('faux.exemple.fr', undefined, vi.fn());
-    const premier = document.getElementById('tourmentin-bandeau-frauduleux');
+    const premier = hoteDe('frauduleux');
     expect(premier).not.toBeNull();
     afficherBandeauFrauduleux('faux.exemple.fr');
-    expect(document.getElementById('tourmentin-bandeau-frauduleux')).toBe(premier);
+    expect(hoteDe('frauduleux')).toBe(premier);
     afficherBandeauFrauduleux('autre.exemple.fr');
-    expect(document.querySelectorAll('#tourmentin-bandeau-frauduleux')).toHaveLength(1);
-    expect(document.getElementById('tourmentin-bandeau-frauduleux')).not.toBe(premier);
+    expect(hotesTourmentin('frauduleux')).toHaveLength(1);
+    expect(hoteDe('frauduleux')).not.toBe(premier);
     retirerBandeauFrauduleux();
-    expect(document.getElementById('tourmentin-bandeau-frauduleux')).toBeNull();
+    expect(hoteDe('frauduleux')).toBeNull();
     retirerBandeauFrauduleux();
   });
 
   it("ses propres insertions ne relancent pas d'analyse (hôte interne)", () => {
-    const document = installerDocumentGlobal();
-    const hote = document.createElement('div');
-    hote.id = 'tourmentin-bandeau-frauduleux';
+    installerDocumentGlobal();
+    afficherBandeauFrauduleux('faux.exemple');
+    const hote = hoteDe('frauduleux');
     const m = { addedNodes: [hote], removedNodes: [] } as unknown as MutationRecord;
     expect(mutationsInternes([m])).toBe(true);
+  });
+
+  it("audit E1 : un élément de la PAGE qui porte notre id n'est pas interne (il est réanalysé)", () => {
+    const document = installerDocumentGlobal();
+    for (const id of ['tourmentin-bandeau-frauduleux', 'tourmentin-bandeau-connexion', 'tourmentin-bandeau-n2']) {
+      const faux = document.createElement('div');
+      faux.id = id;
+      faux.innerHTML = '<form><input type="password"></form>';
+      const m = { addedNodes: [faux], removedNodes: [] } as unknown as MutationRecord;
+      expect(mutationsInternes([m])).toBe(false);
+    }
+  });
+
+  it("audit E1 : un faux hôte de la page portant notre id n'empêche pas l'affichage du vrai bandeau", () => {
+    const document = installerDocumentGlobal();
+    afficherBandeauFrauduleux('faux.exemple');
+    const vrai = hoteDe('frauduleux')!;
+    vrai.remove(); // la page retire notre bandeau...
+    const faux = document.createElement('div');
+    faux.id = 'tourmentin-bandeau-frauduleux'; // ...et en pose un faux, vide
+    document.documentElement.append(faux);
+    afficherBandeauFrauduleux('faux.exemple');
+    expect(hotesTourmentin('frauduleux')).toHaveLength(1); // le vrai est revenu
+    expect(faux.isConnected).toBe(true); // le faux n'a pas été pris pour le nôtre
+  });
+
+  it("audit E4 : styles en ligne importants sur l'hôte (une règle CSS de la page ne le masque plus)", () => {
+    installerDocumentGlobal();
+    afficherBandeauFrauduleux('a.exemple');
+    const hote = hoteDe('frauduleux') as HTMLElement;
+    expect(hote.id).toBe('tourmentin-bandeau-frauduleux');
+    for (const d of ['display: block !important', 'visibility: visible !important', 'opacity: 1 !important', 'transform: none !important']) {
+      expect(hote.getAttribute('style')).toContain(d);
+    }
   });
 });

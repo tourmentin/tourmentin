@@ -18,13 +18,13 @@
     "cfspart-idp.impots.gouv.fr"
   ],
   "termes_forts": [
-    "votre espace particulier",
     "gérer mon prélèvement à la source",
     "déclarer mes revenus",
     "gérer mes biens immobiliers"
   ],
   "termes_faibles": [
     "impots.gouv.fr",
+    "votre espace particulier",
     "DGFiP",
     "direction générale des finances publiques",
     "avis d'imposition",

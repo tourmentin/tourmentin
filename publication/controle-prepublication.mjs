@@ -7,6 +7,9 @@
 //   2. une adresse Gmail ou Hotmail, ou l'identifiant de l'une d'elles ;
 //   3. un chemin du dossier personnel de Ph sur ce poste (toutes graphies) ;
 //   4. un fichier qui ne doit jamais être publié (clé, .env, wp-config, archive, build).
+// Audit du 27/11/2026 (L1, L5), spec 14.96 : fichier de clé des listes (nom et contenu chiffré), phrase de passe et clé du socle parmi les
+// secrets de ce poste, exemption « valeur d'exemple » jugée sur la valeur seule (plus sur toute la ligne), fichiers binaires examinés
+// aussi, et une variable de ce poste illisible arrête le contrôle au lieu d'être sautée en silence.
 // Il n'affiche JAMAIS la valeur d'un secret : le chemin du fichier, le numéro de ligne et le motif de la règle, rien d'autre.
 //   node publication/controle-prepublication.mjs <dossier>
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -16,9 +19,10 @@ import { join, relative } from 'node:path';
 const dossier = process.argv[2];
 if (!dossier) { console.error('usage : node publication/controle-prepublication.mjs <dossier>'); process.exit(2); }
 
+// L5 : null = lecture impossible (PowerShell en échec) ; '' = variable absente. Les deux ne se confondent plus.
 function env(nom) {
   if (process.env[nom]) return process.env[nom];
-  try { return execFileSync('powershell', ['-NoProfile', '-Command', `[Environment]::GetEnvironmentVariable('${nom}','User')`], { encoding: 'utf8' }).replace(/\r?\n$/, ''); } catch { return ''; }
+  try { return execFileSync('powershell', ['-NoProfile', '-Command', `[Environment]::GetEnvironmentVariable('${nom}','User')`], { encoding: 'utf8' }).replace(/\r?\n$/, ''); } catch { return null; }
 }
 const nettoyer = (v) => v.trim().replace(/^['"]+|['"]+$/g, '');
 
@@ -36,15 +40,22 @@ const REGLES_TEXTE = [
   { id: 'cle-aws', motif: /\bAKIA[0-9A-Z]{16}\b/, categorie: 'secret' },
   { id: 'jwt', motif: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/, categorie: 'secret' },
   { id: 'cle-api-mozilla', motif: /\buser:\d{5,}:\d{2,}\b/, categorie: 'secret' },
+  // L1 : contenu d'un fichier de clé des listes (clé privée chiffrée par scrypt) ; motif construit par fragments
+  { id: 'fichier-cle-listes', motif: new RegExp('"k' + 'df"\\s*:\\s*"scr' + 'ypt"'), categorie: 'secret' },
   // affectation d'un littéral de 8 caractères ou plus à un nom de secret ; les lectures d'environnement et les valeurs d'exemple évidentes sont écartées plus bas
   { id: 'affectation-secret', motif: /\b(?:pass(?:word|wd)?|mot_?de_?passe|secret|token|jeton|api[_-]?key)\w*\s*[:=]\s*(['"`])([^'"`\s]{8,})\1/i, categorie: 'secret à relire', aRelire: true },
 ];
-const PAS_UN_SECRET = /process\.env|env\(|\$\{|<[^>]+>|exemple|example|jetable|factice|fictif|placeholder|xxxx|\*{4}|changeme|test/i;
+// L5 : une ligne qui LIT un secret (environnement, gabarit) n'en contient pas ; une valeur d'exemple se juge sur la valeur seule
+// (avant : le mot « test » n'importe où sur la ligne exemptait un vrai secret affecté sur cette ligne).
+const LECTURE_SECRET = /process\.env|env\(|\$\{/;
+const VALEUR_EXEMPLE = /^<[^>]+>$|exemple|example|jetable|factice|fictif|placeholder|xxxx|\*{4}|changeme|^test/i;
 
 const NOMS_INTERDITS = [
   { motif: /^docs(\/|$)/i, categorie: 'document interne (la spec n\'est pas publiée)' },
   { motif: /^CLAUDE\.md$/i, categorie: 'document interne (la spec n\'est pas publiée)' },
   { motif: /(^|\/)cle-privee[^/]*$/i, categorie: 'fichier interdit' },
+  { motif: /(^|\/)cle-listes[^/]*$/i, categorie: 'fichier interdit' },
+  { motif: /(^|\/)Tourmentin-cle(\/|$)/i, categorie: 'fichier interdit' },
   { motif: /\.(pem|key|p12|pfx|jks)$/i, categorie: 'fichier interdit' },
   { motif: /(^|\/)\.env(\.|$)/i, categorie: 'fichier interdit' },
   { motif: /(^|\/)wp-config\.php$/i, categorie: 'fichier interdit' },
@@ -54,8 +65,11 @@ const NOMS_INTERDITS = [
 ];
 
 // valeurs des secrets de ce poste : cherchées dans les fichiers, jamais affichées
-const SECRETS_POSTE = ['TOURMENTIN_SFTP_HOTE', 'TOURMENTIN_SFTP_UTILISATEUR', 'TOURMENTIN_SFTP_MOT_DE_PASSE', 'WEB_EXT_API_KEY', 'WEB_EXT_API_SECRET']
-  .map((nom) => ({ nom, valeur: nettoyer(env(nom)) }))
+const NOMS_SECRETS_POSTE = ['TOURMENTIN_SFTP_HOTE', 'TOURMENTIN_SFTP_UTILISATEUR', 'TOURMENTIN_SFTP_MOT_DE_PASSE', 'WEB_EXT_API_KEY', 'WEB_EXT_API_SECRET', 'TMT_PHRASE_DE_PASSE', 'TOURMENTIN_CLE_PRIVEE_SOCLE'];
+const lus = NOMS_SECRETS_POSTE.map((nom) => ({ nom, brut: env(nom) }));
+const SECRETS_ILLISIBLES = lus.filter((s) => s.brut === null).map((s) => s.nom);
+const SECRETS_POSTE = lus
+  .map((s) => ({ nom: s.nom, valeur: nettoyer(s.brut ?? '') }))
   .filter((s) => s.valeur.length >= 6);
 
 function fichiers(d) {
@@ -76,18 +90,24 @@ for (const chemin of liste) {
   const octets = readFileSync(chemin);
   const binaire = octets.subarray(0, 4000).includes(0);
   for (const s of SECRETS_POSTE) if (octets.includes(Buffer.from(s.valeur))) ajouter(rel, 0, 'secret de ce poste', `valeur de ${s.nom} présente (valeur non affichée)`);
-  if (binaire) continue;
+  if (binaire) {
+    // L5 : un binaire n'est pas lu ligne à ligne, mais les marqueurs de clé y sont cherchés (latin1 : un octet, un caractère).
+    const brut = octets.toString('latin1');
+    for (const r of REGLES_TEXTE) if (r.categorie === 'secret' && r.motif.test(brut)) ajouter(rel, 0, r.categorie, `${r.id} (fichier binaire)`);
+    continue;
+  }
   const lignes = octets.toString('utf8').split(/\r?\n/);
   lignes.forEach((texte, i) => {
     for (const r of REGLES_TEXTE) {
       const m = r.motif.exec(texte);
       if (!m) continue;
-      if (r.aRelire && (PAS_UN_SECRET.test(texte) || PAS_UN_SECRET.test(m[2] ?? ''))) continue;
+      if (r.aRelire && (LECTURE_SECRET.test(texte) || VALEUR_EXEMPLE.test(m[2] ?? ''))) continue;
       ajouter(rel, i + 1, r.categorie, r.id, !r.aRelire);
     }
   });
 }
 
+for (const nom of SECRETS_ILLISIBLES) ajouter('(environnement)', 0, 'contrôle incomplet', `${nom} illisible : PowerShell a échoué, la valeur n'a pas pu être cherchée`);
 const bloquantes = trouvailles.filter((t) => t.bloquant);
 const aRelire = trouvailles.filter((t) => !t.bloquant);
 const parCategorie = (liste) => Object.entries(liste.reduce((a, t) => ({ ...a, [t.categorie]: (a[t.categorie] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune';

@@ -112,7 +112,12 @@ export default defineManifest((env) => {
     };
     // 14.91 : canal LISTÉ de addons.mozilla.org. AMO refuse `update_url` pour une version listée (les mises à jour passent par AMO) :
     // TOURMENTIN_FIREFOX_LISTE=1 retire ce seul champ ; sans la variable, le manifeste reste strictement celui du canal non listé.
-    if (process.env.TOURMENTIN_FIREFOX_LISTE === '1') delete manifest.browser_specific_settings.gecko.update_url;
+    // 14.96 point 8 : un numéro signé chez Mozilla ne resert jamais, sur aucun canal. La variante listée porte donc un quatrième
+    // chiffre (0.P.N.1) : elle ne heurte jamais la 0.P.N du canal non listé, et reste plus récente qu'elle.
+    if (process.env.TOURMENTIN_FIREFOX_LISTE === '1') {
+      delete manifest.browser_specific_settings.gecko.update_url;
+      manifest.version = `${version}.1`;
+    }
   }
 
   return manifest;

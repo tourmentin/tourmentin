@@ -61,6 +61,17 @@ function evaluerZ2(entree: EntreeAnalyse, listes: Listes, config?: Config): Verd
   };
 }
 
+/**
+ * Audit du 27/11/2026, révision R7 du 04/12 (décision de Ph) : la marque évoquée ne sort du moteur (journal,
+ * déclaration, « candidat socle ») que si l'imitation est assez étayée : score au plancher de N1, ou deux
+ * familles de signaux concordantes. En dessous, les signaux restent calculés et visibles, mais aucune marque
+ * n'est nommée : un indice faible isolé (edf.fr proche de caf.fr) ne doit pas étiqueter un site.
+ */
+export function marqueTransmissible(imitation: { score: number; famillesIndependantes: number; marqueDetectee?: string }): string | undefined {
+  if (imitation.score >= SEUIL_I_POUR_N1 || imitation.famillesIndependantes >= NB_FAMILLES_MIN_POUR_N3) return imitation.marqueDetectee;
+  return undefined;
+}
+
 function pageAAuMoinsUnChamp(entree: EntreeAnalyse): boolean {
   return entree.formulaires.some((f) => f.champs.length > 0);
 }
@@ -117,7 +128,7 @@ export function analyser(entree: EntreeAnalyse, listes: Listes, config: Config, 
       motif: 'aucune exposition détectée',
       scoreImitation: axeImitation.score,
       scoreExposition: 0,
-      marqueDetectee: axeImitation.marqueDetectee,
+      marqueDetectee: marqueTransmissible(axeImitation),
       signauxImitation: axeImitation.signaux,
       signauxExposition: [],
     };
@@ -128,7 +139,7 @@ export function analyser(entree: EntreeAnalyse, listes: Listes, config: Config, 
     return {
       niveau: 'N3',
       motif: 'secret reconnu à la frappe',
-      marqueDetectee: axeImitation.marqueDetectee,
+      marqueDetectee: marqueTransmissible(axeImitation),
       scoreImitation: axeImitation.score,
       scoreExposition: axeExposition.score,
       signauxImitation: axeImitation.signaux,
@@ -211,7 +222,7 @@ export function analyser(entree: EntreeAnalyse, listes: Listes, config: Config, 
   return {
     niveau,
     motif,
-    marqueDetectee: imitation.marqueDetectee,
+    marqueDetectee: marqueTransmissible(imitation),
     scoreImitation: imitation.score,
     scoreExposition: axeExposition.score,
     seuil,

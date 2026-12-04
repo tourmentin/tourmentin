@@ -3,7 +3,7 @@
 // 14.37 point 4 : le bandeau rouge d'un site confirmé frauduleux (liste signée, Z1). Premier bandeau rendu pour un N3.
 // Texte de Ph (même que la popup) : « Site frauduleux signalé : quittez cette page ». Fermable sans condition, sans effet
 // sur une visite ultérieure ; aucun bouton ne l'atténue. Aucune valeur de champ n'est lue. Racine Shadow DOM fermée.
-import { ID_HOTE_FRAUDULEUX } from './bandeau.js';
+import { SORTE_HOTE_FRAUDULEUX, creerHoteTourmentin, hoteToujoursAffiche } from './bandeau.js';
 
 export const TEXTE_FRAUDULEUX = 'Site frauduleux signalé : quittez cette page';
 
@@ -57,18 +57,20 @@ export function construireContenuBandeauFrauduleux(racine: ShadowRoot, hoteReel:
 }
 
 let cleAffichee: string | undefined;
+let hoteAffiche: HTMLElement | undefined;
 
 export function retirerBandeauFrauduleux(): void {
-  document.getElementById(ID_HOTE_FRAUDULEUX)?.remove();
+  hoteAffiche?.remove();
+  hoteAffiche = undefined;
   cleAffichee = undefined;
 }
 
 /** Idempotent pour un même hôte (ne touche pas au DOM s'il est déjà là, pour ne pas relancer d'analyse). */
 export function afficherBandeauFrauduleux(hoteReel: string, ouvrirAide: () => void = () => {}, surFermeture: () => void = () => {}): void {
-  if (cleAffichee === hoteReel && document.getElementById(ID_HOTE_FRAUDULEUX)) return;
+  if (cleAffichee === hoteReel && hoteToujoursAffiche(hoteAffiche)) return;
   retirerBandeauFrauduleux();
-  const hote = document.createElement('div');
-  hote.id = ID_HOTE_FRAUDULEUX;
+  const hote = creerHoteTourmentin(SORTE_HOTE_FRAUDULEUX);
+  hoteAffiche = hote;
   const racine = hote.attachShadow({ mode: 'closed' });
   construireContenuBandeauFrauduleux(racine, hoteReel, () => { retirerBandeauFrauduleux(); surFermeture(); }, ouvrirAide);
   document.documentElement.append(hote);

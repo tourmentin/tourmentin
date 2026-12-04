@@ -56,7 +56,7 @@ const exportJson = {
 };
 writeFileSync(join(TMP, 'export.json'), JSON.stringify(exportJson));
 const sortie = join(TMP, 'publie');
-outil('publier', '--export', join(TMP, 'export.json'), '--cle', fichierCle, '--sortie', sortie, '--oui');
+outil('publier', '--export', join(TMP, 'export.json'), '--cle', fichierCle, '--sortie', sortie, '--oui', '--premiere');
 
 const journalListes = [];
 const serveurListes = http.createServer((req, res) => {

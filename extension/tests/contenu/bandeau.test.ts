@@ -4,6 +4,9 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { adresseOfficielle, afficherBandeauN2, construireContenuBandeau, mutationsInternes, retirerBandeau } from '../../src/contenu/bandeau.js';
 import type { EmpreinteMarque } from '../../src/moteur/types.js';
+import { hotesTourmentin, type SorteHote } from '../../src/contenu/bandeau.js';
+
+const hoteDe = (sorte: SorteHote): Element | null => hotesTourmentin(sorte)[0] ?? null;
 
 function marqueDe(partiel: Partial<EmpreinteMarque> = {}): EmpreinteMarque {
   return {
@@ -96,14 +99,14 @@ describe('afficherBandeauN2 / retirerBandeau — jamais deux bandeaux empilés (
   it('positif : afficherBandeauN2 pose un hôte unique dans document.documentElement', () => {
     const document = installerDocumentGlobal();
     afficherBandeauN2(marqueDe(), 'faux-impots-gouv.fr');
-    expect(document.querySelectorAll('#tourmentin-bandeau-n2')).toHaveLength(1);
+    expect(hotesTourmentin('n2')).toHaveLength(1);
   });
 
   it('positif : un second appel remplace le premier, sans empiler', () => {
     const document = installerDocumentGlobal();
     afficherBandeauN2(marqueDe(), 'faux-impots-gouv.fr');
     afficherBandeauN2(marqueDe({ id: 'caf', libelle: 'CAF' }), 'faux-caf.fr');
-    expect(document.querySelectorAll('#tourmentin-bandeau-n2')).toHaveLength(1);
+    expect(hotesTourmentin('n2')).toHaveLength(1);
   });
 
   it('négatif : retirerBandeau sans bandeau affiché ne lève pas d\'erreur', () => {
@@ -176,9 +179,9 @@ describe('mutationsInternes / idempotence — le bandeau ne se réaffiche pas en
     const document = installerDocumentGlobal();
     afficherBandeauN2(marqueDe(), 'faux-impots-gouv.fr');
     retirerBandeau();
-    expect(document.getElementById('tourmentin-bandeau-n2')).toBeNull();
+    expect(hoteDe('n2')).toBeNull();
     afficherBandeauN2(marqueDe(), 'faux-impots-gouv.fr');
-    expect(document.querySelectorAll('#tourmentin-bandeau-n2')).toHaveLength(1);
+    expect(hotesTourmentin('n2')).toHaveLength(1);
   });
 });
 

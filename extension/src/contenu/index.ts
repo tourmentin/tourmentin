@@ -110,7 +110,8 @@ function observerNouvellesRacines(): void {
 const DELAIS_CONTROLE_RACINES_MS = [1000, 2500, 6000, 15000, 40000];
 
 chrome.runtime.onMessage.addListener((message: MessageDepuisArrierePlan, _expediteur, repondre) => {
-  // 14.19 B : de quoi nourrir une déclaration — le texte visible (qui vient de construireEntreeAnalyse : jamais une valeur de champ)
+  // 14.19 B : de quoi nourrir une déclaration — le texte visible (qui vient de construireEntreeAnalyse : jamais une valeur de champ ;
+  // depuis la v1.176, ni le contenu d'un <textarea> ni celui d'une zone contenteditable, E7)
   // et les adresses d'images. Seule la frame principale répond.
   if (message.type === 'COLLECTER_RAPPORT') {
     if (window.self !== window.top || pageReseauLocal()) return;

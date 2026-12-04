@@ -46,6 +46,8 @@ const SITES = {
   'impots.gouv.fr': '<!doctype html><title>Impôts</title><p>site officiel factice</p>',
   'impots-gouv.fr': PAGE_N2,
   'ameli-secure.fr': fichier('imitations', '02-ameli.html'),
+  // v1.175 (R4) : sous ameli-secure.fr, le nom de la marque dans le domaine porte la page en N2 ; le cas N1 la sert sous un nom neutre.
+  'remboursement-secure.fr': fichier('imitations', '02-ameli.html'),
   'portail-etudiant-exemple.fr': fichier('legitimes', '07-portail-etudiant.html'),
   'asso-newsletter-exemple.fr': fichier('legitimes', '04-newsletter.html'),
   'boutique-exemple.fr': PAGE_PAIEMENT,
@@ -145,7 +147,7 @@ async function cas(context, sw, url, attenduCode, attenduTexte, capture, { offic
   await fermer(await cas(context, sw, 'https://impots.gouv.fr/', 'officiel-verifie', 'Site officiel vérifié : Impôts / DGFiP', '4-officiel-verifie.png', { officiel: false, frauduleuse: true }));
   await fermer(await cas(context, sw, 'https://impots-gouv.fr/connexion', 'n2-imitation', 'Imitation probable de Impôts / DGFiP : ne saisissez rien', '5-n2.png', { officiel: true, frauduleuse: true }));
   {
-    const n1 = await cas(context, sw, 'https://ameli-secure.fr/', 'n1-ressemble', "Ce site ressemble à Assurance Maladie / ameli, mais ce n'est pas son adresse officielle", '6-n1.png', { officiel: true, frauduleuse: true });
+    const n1 = await cas(context, sw, 'https://remboursement-secure.fr/', 'n1-ressemble', "Ce site ressemble à Assurance Maladie / ameli, mais ce n'est pas son adresse officielle", '6-n1.png', { officiel: true, frauduleuse: true });
     if (n1) {
       // 14.22 C6 : marque, motif et signaux derrière le lien « Détails », sans niveau.
       const avant = await n1.popup.evaluate(() => ({ present: !!document.getElementById('lien-details'), visible: !document.getElementById('details').hidden }));

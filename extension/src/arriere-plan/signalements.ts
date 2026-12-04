@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 14.7, 14.4 point 3 : la déclaration « Cette page est frauduleuse » (ex-
 // « signaler un manque »). Liste distincte du journal, indépendante de son
-// interrupteur, sans expiration automatique (14.4 point 3, décidé le
-// 27/09/2026). Mêmes garanties de forme d'URL que le journal (14.3 point 2) :
+// interrupteur. Rétention de 12 mois depuis la v1.176 (purgerSignalements ;
+// 14.4 point 3 révisé, 14.95). Mêmes garanties de forme d'URL que le journal (14.3 point 2) :
 // on réutilise urlPourJournal, pas une seconde fonction qui pourrait diverger.
 import type { NiveauAlerte, Verdict } from '../moteur/types.js';
 import { urlPourJournal } from './journal.js';
@@ -27,6 +27,22 @@ export interface EntreeSignalement {
   marqueDetectee?: string;
   scoreImitation?: number;
   scoreExposition?: number;
+}
+
+/**
+ * Audit du 27/11/2026 (E9), spec 14.95 : la liste n'était jamais purgée ni effaçable depuis l'interface, alors qu'elle
+ * garde des adresses de sites visités. Rétention : 12 mois, et au plus 1 000 entrées (les plus récentes). Révise
+ * 14.4 point 3 (« sans expiration automatique »).
+ */
+export const RETENTION_SIGNALEMENTS_MS = 365 * 24 * 60 * 60 * 1000;
+export const MAX_SIGNALEMENTS = 1000;
+
+export function purgerSignalements(entrees: EntreeSignalement[], maintenant: number = Date.now()): EntreeSignalement[] {
+  const recentes = entrees.filter((e) => {
+    const t = new Date(e.horodatage).getTime();
+    return Number.isFinite(t) && maintenant - t < RETENTION_SIGNALEMENTS_MS;
+  });
+  return recentes.length > MAX_SIGNALEMENTS ? recentes.slice(recentes.length - MAX_SIGNALEMENTS) : recentes;
 }
 
 export function typeDeclaration(entree: EntreeSignalement): TypeDeclaration {

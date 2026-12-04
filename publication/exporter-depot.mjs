@@ -34,6 +34,7 @@ const EXCLUSIONS = [
   ['CLAUDE.md', 'instructions de travail internes'],
   ['publication/chrome-web-store/', 'dossier de soumission au Chrome Web Store (brouillons, vérifications internes) : 14.69'],
   ['publication/README-public.md', 'modèle du README public (il devient README.md, ci-dessous)'],
+  ['publication/deploiement/', "outils de mise en ligne du serveur (empreinte de l'hôte, chemin du journal des écritures) : 14.96 L7"],
 ];
 
 const git = (...a) => execFileSync('git', a, { cwd: RACINE, encoding: 'utf8' });

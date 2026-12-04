@@ -158,7 +158,8 @@ describe('analyser avec imitation retenue (connexion en deux étapes)', () => {
   const retenueForte: ImitationRetenue = { marque: 'impots-gouv', scoreImitation: 85, familles: ['domaine', 'contenu'] };
 
   it("parcours, faux site au nom ressemblant : sans mémoire l'écran dépouillé reste N1, avec la mémoire de l'écran 1 il passe N2", () => {
-    const h = 'impots-gouv.fr';
+    // v1.175 : le nom choisi évite le mot « impots » entier, qui porterait seul l'écran 2 en N2 (R4).
+    const h = 'imp0ts-gouv.fr';
     const l = creerListes({ domainesDejaVus: [h] });
     const e1 = creerEntree({ url: urlFaux(h), titre: 'Espace Particulier', texteVisible: "Espace Particulier — DGFiP, avis d'imposition, taxe d'habitation", formulaires: [creerFormulaire([creerChamp({ libelle: 'Identifiant' })])] });
     const retenue = imitationARetenir(e1, analyser(e1, l, cfg), l)!;

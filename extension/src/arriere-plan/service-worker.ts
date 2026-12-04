@@ -30,7 +30,7 @@ import type { MessageDepuisArrierePlan, MessageDepuisContenu } from '../messages
 import { fusionnerFrames, type RapportFrame } from './fusion.js';
 import type { EntreeAnalyse, Verdict } from '../moteur/types.js';
 import { construireEntreeJournal, estEligibleAuJournalAutomatique, purgerJournal, type EntreeJournal } from './journal.js';
-import { apercuSignalement, construireEntreeSignalement, type EntreeSignalement } from './signalements.js';
+import { apercuSignalement, construireEntreeSignalement, purgerSignalements, type EntreeSignalement } from './signalements.js';
 import { determinerStatut, statutSansVerdict, type StatutAffiche } from './statut.js';
 import {
   MODE_AVERTISSEMENT_PAR_DEFAUT,
@@ -47,6 +47,9 @@ import { BUILD_ID } from '../version-build.js';
 import { MODE_ENVOI_PAR_DEFAUT, estModeEnvoi, type ModeEnvoi } from './reseau.js';
 import { actionRole, delierInstallation, envoyerDeclaration, etatLiaison, lierCompte, lireProposition, lireRole } from './envoi.js';
 import { construireRapport, type RapportDeclaration } from './rapport.js';
+import { bornerEntree } from '../moteur/bornes.js';
+import { messageAutorise } from './garde-messages.js';
+import { enFile } from './file-attente.js';
 
 // 14.6 point e : l'écran de premier lancement s'affiche une fois, à
 // l'installation -- pas un document externe, un onglet ouvert par
@@ -134,7 +137,16 @@ async function ecrireEtatOnglet(tabId: number, etat: EtatOnglet): Promise<void> 
   await chrome.storage.session.set({ [cleEtat(tabId)]: etat });
 }
 
-async function viderEtatOnglet(tabId: number): Promise<void> {
+/** E6 (audit du 27/11/2026) : tout ce qui lit puis réécrit l'état d'un onglet passe par la même file. */
+function fileOnglet(tabId: number): string {
+  return `onglet:${tabId}`;
+}
+
+function viderEtatOnglet(tabId: number): Promise<void> {
+  return enFile(fileOnglet(tabId), () => viderEtatOngletMaintenant(tabId));
+}
+
+async function viderEtatOngletMaintenant(tabId: number): Promise<void> {
   await chrome.storage.session.remove([cleRapports(tabId), cleEtat(tabId), cleDeclarationEnAttente(tabId)]);
   // Une navigation efface l'état : le badge de la page précédente ne doit pas
   // rester affiché sur la nouvelle, même avant que son propre verdict n'arrive.
@@ -168,7 +180,8 @@ async function lireReglages(): Promise<Reglages> {
 
 async function lireSignalements(): Promise<EntreeSignalement[]> {
   const stocke = await chrome.storage.local.get('signalements');
-  return (stocke.signalements as EntreeSignalement[] | undefined) ?? [];
+  // E9 : les entrées de plus de 12 mois ne comptent plus, même avant la prochaine écriture qui les retire.
+  return purgerSignalements((stocke.signalements as EntreeSignalement[] | undefined) ?? []);
 }
 
 // 14.22 B : mémoire « déjà vu », locale, par hôte — l'empreinte tronquée, jamais l'hôte.
@@ -177,29 +190,63 @@ async function hoteDejaVu(hote: string): Promise<boolean> {
   return ((stocke.hotesVus as string[] | undefined) ?? []).includes(await empreinteHote(hote));
 }
 
-async function memoriserHoteVu(hote: string): Promise<void> {
-  const stocke = await chrome.storage.local.get('hotesVus');
-  const existants = (stocke.hotesVus as string[] | undefined) ?? [];
-  await chrome.storage.local.set({ hotesVus: ajouterHoteVu(existants, await empreinteHote(hote)) });
+function memoriserHoteVu(hote: string): Promise<void> {
+  return enFile('local:hotesVus', async () => {
+    const stocke = await chrome.storage.local.get('hotesVus');
+    const existants = (stocke.hotesVus as string[] | undefined) ?? [];
+    await chrome.storage.local.set({ hotesVus: ajouterHoteVu(existants, await empreinteHote(hote)) });
+  });
 }
 
-async function ajouterAuJournal(entree: EntreeJournal): Promise<void> {
-  const stocke = await chrome.storage.local.get('journal');
-  const existant = (stocke.journal as EntreeJournal[] | undefined) ?? [];
-  await chrome.storage.local.set({ journal: purgerJournal([...existant, entree]) });
+function ajouterAuJournal(entree: EntreeJournal): Promise<void> {
+  return enFile('local:journal', async () => {
+    const stocke = await chrome.storage.local.get('journal');
+    const existant = (stocke.journal as EntreeJournal[] | undefined) ?? [];
+    await chrome.storage.local.set({ journal: purgerJournal([...existant, entree]) });
+  });
 }
 
-async function ajouterAuxSignalements(entree: EntreeSignalement): Promise<void> {
-  const stocke = await chrome.storage.local.get('signalements');
-  const existant = (stocke.signalements as EntreeSignalement[] | undefined) ?? [];
-  // 14.4 point 3 : aucune expiration automatique, on ne purge jamais cette liste.
-  await chrome.storage.local.set({ signalements: [...existant, entree] });
+function ajouterAuxSignalements(entree: EntreeSignalement): Promise<void> {
+  return enFile('local:signalements', async () => {
+    const stocke = await chrome.storage.local.get('signalements');
+    const existant = (stocke.signalements as EntreeSignalement[] | undefined) ?? [];
+    // E9 (v1.176, 14.4 point 3 révisé) : rétention de 12 mois, 1 000 entrées au plus.
+    await chrome.storage.local.set({ signalements: purgerSignalements([...existant, entree]) });
+  });
+}
+
+/** Adresse sans requête ni fragment : ce qui désigne la page affichée. */
+function sansRequete(href: string): string | undefined {
+  try {
+    const u = new URL(href);
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * E6 : un rapport de la frame principale envoyé juste avant une navigation peut arriver après elle. S'il ne décrit plus
+ * la page affichée dans l'onglet, il est ignoré : sinon le verdict de l'ancienne page s'écrirait sur la nouvelle.
+ */
+async function rapportPerime(entree: EntreeAnalyse, tabId: number, frameId: number): Promise<boolean> {
+  if (frameId !== 0 || !entree.url) return false;
+  const onglet = await chrome.tabs.get(tabId).catch(() => undefined);
+  const affichee = onglet?.url ? sansRequete(onglet.url) : undefined;
+  const rapportee = sansRequete(entree.url.href);
+  return affichee !== undefined && rapportee !== undefined && affichee !== rapportee;
 }
 
 async function traiterAnalyseFrame(entree: EntreeAnalyse, tabId: number, frameId: number): Promise<void> {
+  if (await rapportPerime(entree, tabId, frameId)) return;
   const rapports = await lireRapports(tabId);
   const misAJour = [...rapports.filter((r) => r.frameId !== frameId), { frameId, entree }];
-  await ecrireRapports(tabId, misAJour);
+  try {
+    await ecrireRapports(tabId, misAJour);
+  } catch {
+    // E3 : stockage de session plein ou indisponible. Le verdict est quand même rendu, sur les rapports en mémoire ;
+    // seule la fusion avec les frames qui rapporteront ensuite est perdue.
+  }
 
   const entreeFusionnee = fusionnerFrames(misAJour);
   if (!entreeFusionnee) return; // la frame principale n'a pas encore rapporté
@@ -242,8 +289,10 @@ async function traiterAnalyseFrame(entree: EntreeAnalyse, tabId: number, frameId
         bandeauConnexion = { hote: cible.hote };
         await memoriserHoteVu(cible.hote);
         // 14.24 A1 : un entier par jour, jamais l'hôte.
-        const compteur = ((await chrome.storage.local.get('bandeauxParJour')).bandeauxParJour ?? {}) as CompteurBandeaux;
-        await chrome.storage.local.set({ bandeauxParJour: incrementerCompteur(compteur) });
+        await enFile('local:bandeauxParJour', async () => {
+          const compteur = ((await chrome.storage.local.get('bandeauxParJour')).bandeauxParJour ?? {}) as CompteurBandeaux;
+          await chrome.storage.local.set({ bandeauxParJour: incrementerCompteur(compteur) });
+        });
       }
     }
   }
@@ -304,7 +353,11 @@ function traiterMessage(message: MessageDepuisContenu, sender: chrome.runtime.Me
     const tabId = sender.tab?.id;
     const frameId = sender.frameId;
     if (tabId === undefined || frameId === undefined) return;
-    void traiterAnalyseFrame(message.entree, tabId, frameId);
+    // E3 : entrée bornée (une page hostile ne sature plus le stockage de session) ; E6 : une analyse à la fois par onglet ;
+    // toute erreur est rattrapée (elle passait en silence, sans verdict). Jamais l'adresse dans le message d'erreur.
+    void enFile(fileOnglet(tabId), () => traiterAnalyseFrame(bornerEntree(message.entree), tabId, frameId)).catch((e: unknown) => {
+      console.warn('[Tourmentin] analyse interrompue :', e instanceof Error ? e.name : 'erreur');
+    });
     return;
   }
 
@@ -375,24 +428,24 @@ function traiterMessage(message: MessageDepuisContenu, sender: chrome.runtime.Me
   }
 
   if (message.type === 'EFFACER_JOURNAL') {
-    void chrome.storage.local.set({ journal: [] }).then(() => sendResponse());
+    void enFile('local:journal', () => chrome.storage.local.set({ journal: [] })).then(() => sendResponse());
     return true;
   }
 
   if (message.type === 'LIRE_SIGNALEMENTS') {
-    void chrome.storage.local.get('signalements').then((stocke) => {
-      const reponse: MessageDepuisArrierePlan = { type: 'SIGNALEMENTS', entrees: (stocke.signalements as EntreeSignalement[] | undefined) ?? [] };
+    void lireSignalements().then((entrees) => {
+      const reponse: MessageDepuisArrierePlan = { type: 'SIGNALEMENTS', entrees };
       sendResponse(reponse);
     });
     return true;
   }
 
   if (message.type === 'EFFACER_SIGNALEMENT') {
-    void chrome.storage.local.get('signalements').then(async (stocke) => {
+    void enFile('local:signalements', async () => {
+      const stocke = await chrome.storage.local.get('signalements');
       const existant = (stocke.signalements as EntreeSignalement[] | undefined) ?? [];
       await chrome.storage.local.set({ signalements: existant.filter((e) => e.horodatage !== message.horodatage) });
-      sendResponse();
-    });
+    }).then(() => sendResponse());
     return true;
   }
 
@@ -487,8 +540,7 @@ function traiterMessage(message: MessageDepuisContenu, sender: chrome.runtime.Me
   // 14.84 : « Vous avez déclaré N sites » vient de la liste locale ; l'appel au serveur n'a lieu que si au moins une déclaration « officiel » a été envoyée.
   if (message.type === 'LIRE_CONTRIBUTION') {
     void (async () => {
-      const stocke = await chrome.storage.local.get('signalements');
-      const officiels = ((stocke.signalements as EntreeSignalement[] | undefined) ?? []).filter((e) => (e.type ?? 'frauduleuse') === 'officiel');
+      const officiels = (await lireSignalements()).filter((e) => (e.type ?? 'frauduleuse') === 'officiel');
       const envoyees = new Set(officiels.filter((e) => e.envoi === 'ok').map((e) => e.hote)).size;
       const declarees = new Set(officiels.map((e) => e.hote)).size;
       const { modeEnvoi } = await lireReglages();
@@ -538,8 +590,16 @@ function traiterMessage(message: MessageDepuisContenu, sender: chrome.runtime.Me
 }
 
 // 14.43 : le seul écouteur. Il garantit une réponse unique à tout message qui en attend une.
-chrome.runtime.onMessage.addListener((message: MessageDepuisContenu, sender, sendResponse) => {
-  if (typeof message !== 'object' || message === null || TYPES_SANS_REPONSE.has(message.type)) return traiterMessage(message, sender, sendResponse);
+chrome.runtime.onMessage.addListener((brut: unknown, sender, sendResponse) => {
+  // E5 (audit du 27/11/2026) : expéditeur et forme vérifiés avant tout traitement. Un script de contenu ne peut envoyer
+  // que ce que ses bandeaux envoient ; un message nul ou sans type est ignoré (il faisait échouer traiterMessage).
+  if (!messageAutorise(brut, sender, chrome.runtime.id, chrome.runtime.getURL(''))) {
+    const type = typeof brut === 'object' && brut !== null ? (brut as { type?: unknown }).type : undefined;
+    if (typeof type === 'string' && !TYPES_SANS_REPONSE.has(type)) sendResponse({ type: 'INCONNU' } satisfies MessageDepuisArrierePlan);
+    return false;
+  }
+  const message = brut as MessageDepuisContenu;
+  if (TYPES_SANS_REPONSE.has(message.type)) return traiterMessage(message, sender, sendResponse);
   let repondu = false;
   const unique = (reponse?: unknown): void => {
     if (repondu) return;

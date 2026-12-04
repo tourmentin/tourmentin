@@ -25,6 +25,7 @@ import {
   evaluerI2,
   evaluerI3,
   evaluerI4,
+  i4Retenu,
   evaluerI5,
   evaluerI6,
   evaluerI7,
@@ -292,6 +293,51 @@ describe('I3 — racine typo en sous-domaine/chemin, absente du domaine enregist
   });
 });
 
+describe('I3 v1.175 — mots entiers, racines courtes confirmées par le texte, domaine enregistrable (R2, R4)', () => {
+  const dgfip = creerEmpreinte({ racinesTypo: ['dgfip'] });
+  const sur = (hote: string, domaineEnregistrable: string, suffixePublic: string, chemin = '/', sousDomaines: string[] = []) =>
+    creerEntree({ url: creerUrl({ hote, domaineEnregistrable, suffixePublic, chemin, sousDomaines }) });
+
+  it('chemin, racine courte en mot entier → compte seule', () => {
+    expect(evaluerI3(sur('faux.com', 'faux.com', 'com', '/dgfip/connexion'), dgfip)?.detail).toBe('racine "dgfip" hors domaine enregistrable');
+  });
+  it('chemin, racine courte en morceau de mot → seulement si le texte confirme', () => {
+    const e = sur('faux.com', 'faux.com', 'com', '/mondgfipx');
+    expect(evaluerI3(e, dgfip)).toBeNull();
+    expect(evaluerI3(e, dgfip, true)?.detail).toBe('racine "dgfip" hors domaine enregistrable, confirmée par le texte');
+  });
+  it('chemin, racine longue en morceau de mot → compte seule', () => {
+    expect(evaluerI3(sur('faux.com', 'faux.com', 'com', '/mesimpotsenligne'), creerEmpreinte({ racinesTypo: ['impots'] }))).not.toBeNull();
+  });
+  it('domaine enregistrable, racine longue en mot entier → compte seule (impots-remboursement.fr)', () => {
+    const s = evaluerI3(sur('impots-remboursement.fr', 'impots-remboursement.fr', 'fr'), creerEmpreinte({ racinesTypo: ['impots'] }));
+    expect(s?.detail).toBe('racine "impots" dans le domaine enregistrable');
+  });
+  it('domaine enregistrable, racine courte en mot entier → seulement si le texte confirme (dgfip-paiement.com)', () => {
+    const e = sur('dgfip-paiement.com', 'dgfip-paiement.com', 'com');
+    expect(evaluerI3(e, dgfip)).toBeNull();
+    expect(evaluerI3(e, dgfip, true)?.detail).toBe('racine "dgfip" dans le domaine enregistrable, confirmée par le texte');
+  });
+  it('domaine enregistrable, racine longue en morceau de mot → seulement si le texte confirme', () => {
+    const e = sur('mesimpotsenligne.fr', 'mesimpotsenligne.fr', 'fr');
+    const impots = creerEmpreinte({ racinesTypo: ['impots'] });
+    expect(evaluerI3(e, impots)).toBeNull();
+    expect(evaluerI3(e, impots, true)?.detail).toContain('confirmée par le texte');
+  });
+  it('domaine enregistrable, racine courte en morceau de mot → jamais, même confirmée', () => {
+    expect(evaluerI3(sur('mondgfip.fr', 'mondgfip.fr', 'fr'), dgfip, true)).toBeNull();
+  });
+  it('racine présente seulement dans le suffixe public → rien', () => {
+    expect(evaluerI3(sur('x.dgfip.fr', 'x.dgfip.fr', 'dgfip.fr'), dgfip, true)).toBeNull();
+  });
+  it('suffixe public inconnu : le domaine entier sert de nom', () => {
+    expect(evaluerI3(sur('dgfip-paiement.local', 'dgfip-paiement.local', ''), dgfip, true)).not.toBeNull();
+  });
+  it('domaine propre à la marque → rien, même appelé directement', () => {
+    expect(evaluerI3(sur('impots.gouv.fr', 'impots.gouv.fr', 'gouv.fr', '/impots'), creerEmpreinte(), true)).toBeNull();
+  });
+});
+
 describe('I4 — distance de Damerau-Levenshtein ≤ 2, domaine sans dernier label', () => {
   it('positif : impots-gouv.fr, distance 1 de impots.gouv.fr', () => {
     const entree = creerEntree({ url: creerUrl({ hote: 'impots-gouv.fr', domaineEnregistrable: 'impots-gouv.fr' }) });
@@ -316,10 +362,45 @@ describe('I4 — distance de Damerau-Levenshtein ≤ 2, domaine sans dernier lab
     }
   });
 
-  it('nom court : distance 1 déclenche encore (caff.fr contre caf.fr)', () => {
+  it('R1 nom court (≤ 4) : distance 1 seulement si le texte confirme la marque (caff.fr contre caf.fr)', () => {
     const caf = creerEmpreinte({ domaines: ['caf.fr'] });
-    const r = evaluerI4(creerEntree({ url: creerUrl({ hote: 'caff.fr', domaineEnregistrable: 'caff.fr' }) }), caf);
-    expect(r).toMatchObject({ code: 'I4' });
+    const entree = creerEntree({ url: creerUrl({ hote: 'caff.fr', domaineEnregistrable: 'caff.fr' }) });
+    expect(evaluerI4(entree, caf)).toBeNull();
+    expect(evaluerI4(entree, caf, true)).toMatchObject({ code: 'I4' });
+  });
+
+  it('R1 nom court : distance 2 jamais, même confirmée ; distance 0 (autre extension) seulement confirmée', () => {
+    const caf = creerEmpreinte({ domaines: ['caf.fr'] });
+    const gmf = creerEntree({ url: creerUrl({ hote: 'gmf.fr', domaineEnregistrable: 'gmf.fr' }) });
+    expect(evaluerI4(gmf, caf, true)).toBeNull();
+    const cafCom = creerEntree({ url: creerUrl({ hote: 'caf.com', domaineEnregistrable: 'caf.com', suffixePublic: 'com' }) });
+    expect(evaluerI4(cafCom, caf)).toBeNull();
+    expect(evaluerI4(cafCom, caf, true)).toMatchObject({ code: 'I4' });
+  });
+
+  it('R1 nom moyen (5 à 7) : 1 lettre seule, 2 lettres seulement confirmées', () => {
+    const laposte = creerEmpreinte({ domaines: ['laposte.fr'] });
+    const une = creerEntree({ url: creerUrl({ hote: 'lapostte.fr', domaineEnregistrable: 'lapostte.fr' }) });
+    const deux = creerEntree({ url: creerUrl({ hote: 'lapozzte.fr', domaineEnregistrable: 'lapozzte.fr' }) });
+    expect(evaluerI4(une, laposte)).toMatchObject({ code: 'I4' });
+    expect(evaluerI4(deux, laposte)).toBeNull();
+    expect(evaluerI4(deux, laposte, true)).toMatchObject({ code: 'I4' });
+  });
+
+  it('R1 nom long (≥ 8) : 2 lettres comptent seules (services-publics.fr contre service-public.fr)', () => {
+    const sp = creerEmpreinte({ domaines: ['service-public.fr'] });
+    const entree = creerEntree({ url: creerUrl({ hote: 'services-publics.fr', domaineEnregistrable: 'services-publics.fr' }) });
+    expect(evaluerI4(entree, sp)).toMatchObject({ code: 'I4' });
+  });
+
+  it('R1 bornes : i4Retenu aux longueurs 4/5/7/8', () => {
+    expect(i4Retenu(4, 1, false)).toBe(false);
+    expect(i4Retenu(4, 1, true)).toBe(true);
+    expect(i4Retenu(5, 1, false)).toBe(true);
+    expect(i4Retenu(5, 2, false)).toBe(false);
+    expect(i4Retenu(7, 2, true)).toBe(true);
+    expect(i4Retenu(8, 2, false)).toBe(true);
+    expect(i4Retenu(8, 3, true)).toBe(false);
   });
 
   it('pas d\'URL (source mail) → pas de déclenchement', () => {
@@ -428,7 +509,7 @@ describe('compterFamillesIndependantes', () => {
 describe('evaluerAxeImitation — sélection de la marque la plus proche', () => {
   it('retient la marque au score le plus élevé parmi plusieurs', () => {
     const autre = creerEmpreinte({ id: 'ameli', termesForts: ['mon compte ameli'], termesFaibles: [], racinesTypo: ['ameli'], domaines: ['ameli.fr'], domainePrincipal: 'ameli.fr' });
-    const entree = creerEntree({ texteVisible: 'Bienvenue dans votre Espace Particulier' });
+    const entree = creerEntree({ url: creerUrl({ hote: 'faux-site.fr', domaineEnregistrable: 'faux-site.fr' }), texteVisible: 'Bienvenue dans votre Espace Particulier' });
     const r = evaluerAxeImitation(entree, [autre, creerEmpreinte()]);
     expect(r.marqueDetectee).toBe('impots-gouv');
     expect(r.score).toBe(POIDS_IMITATION.I1);
@@ -437,7 +518,7 @@ describe('evaluerAxeImitation — sélection de la marque la plus proche', () =>
   it('12.3.3.12 : à score égal, départage déterministe par identifiant alphabétique, quel que soit l\'ordre reçu', () => {
     const zzz = creerEmpreinte({ id: 'zzz-marque', termesForts: ['espace particulier'], termesFaibles: [] });
     const ameli = creerEmpreinte({ id: 'ameli', termesForts: ['espace particulier'], termesFaibles: [] });
-    const entree = creerEntree({ texteVisible: 'Bienvenue dans votre Espace Particulier' });
+    const entree = creerEntree({ url: creerUrl({ hote: 'faux-site.fr', domaineEnregistrable: 'faux-site.fr' }), texteVisible: 'Bienvenue dans votre Espace Particulier' });
     // zzz-marque en tête du tableau reçu : sans tri explicite, un simple
     // "score > meilleur.score" garderait zzz-marque, premier rencontré.
     const r1 = evaluerAxeImitation(entree, [zzz, ameli]);
@@ -445,6 +526,17 @@ describe('evaluerAxeImitation — sélection de la marque la plus proche', () =>
     expect(r1.marqueDetectee).toBe('ameli');
     expect(r2.marqueDetectee).toBe('ameli');
     expect(r1.score).toBe(r2.score);
+  });
+
+  it('audit C1 : une marque ne peut pas imiter ses propres domaines (domaine officiel → aucun signal pour elle)', () => {
+    const empreinte = creerEmpreinte({ domaines: ['impots.gouv.fr', 'impots.gouv.com'] });
+    const entree = creerEntree({
+      url: creerUrl({ hote: 'www.impots.gouv.fr', domaineEnregistrable: 'impots.gouv.fr', sousDomaines: ['www'], chemin: '/dgfip/connexion' }),
+      texteVisible: 'Bienvenue',
+    });
+    const r = evaluerAxeImitation(entree, [empreinte]);
+    expect(r.score).toBe(0);
+    expect(r.marqueDetectee).toBeUndefined();
   });
 
   it('cas limite : aucune marque ne correspond → score 0, pas de marque détectée', () => {

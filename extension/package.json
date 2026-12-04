@@ -16,7 +16,7 @@
     "installer": "node scripts/construire-installer.mjs",
     "signer:firefox": "node scripts/signer-firefox.mjs",
     "postbuild:chrome": "node scripts/ajouter-licence.mjs chrome-essai && node scripts/verifier-build-essai.mjs",
-    "postbuild:firefox": "node scripts/ajouter-licence.mjs firefox-essai",
+    "postbuild:firefox": "node scripts/ajouter-licence.mjs firefox-essai && node scripts/verifier-build-essai.mjs firefox-essai",
     "servir-pages": "node tests/e2e/servir-pages.mjs",
     "verifier-build-essai": "node scripts/verifier-build-essai.mjs",
     "build:mesure": "node scripts/build-mesure.mjs",

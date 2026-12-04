@@ -55,7 +55,21 @@ export const SEUIL_E_POUR_N1 = 35;
 export const NB_FAMILLES_MIN_POUR_N3 = 2;
 
 export const NB_TERMES_FAIBLES_MIN_I2 = 3;
-export const DISTANCE_MAX_I4 = 2;
+/**
+ * I4 gradué par la longueur du nom de la marque (domaine enregistrable sans son dernier label) — audit du
+ * 27/11/2026, révision R1 du 04/12, décision de Ph : plus le nom est court, moins la proximité compte seule.
+ * Nom long (≥ 8) : ≤ 2 lettres d'écart comptent seules. Nom moyen (5 à 7) : 1 lettre seule, 2 lettres si
+ * le texte de la page confirme la marque (I1 ou I2). Nom court (≤ 4) : 0 ou 1 lettre, et seulement si le
+ * texte confirme ; 2 lettres jamais.
+ */
+export const LONGUEUR_NOM_LONG_I4 = 8;
+export const LONGUEUR_NOM_MOYEN_I4 = 5;
+/**
+ * I3 (v1.175, R2 et R4 de l'audit) : une racine de moins de 6 lettres (« caf », « lcl », « cesu », « impot »)
+ * est un indice court ; il ne compte seul qu'en mot entier hors du domaine enregistrable, et sinon seulement
+ * si le texte de la page confirme la marque (I1 ou I2). Lettres comptées sans les séparateurs.
+ */
+export const LONGUEUR_RACINE_LONGUE_I3 = 6;
 export const NB_COULEURS_MIN_I6 = 2;
 export const LONGUEUR_MIN_SAISIE_E4 = 6;
 

@@ -53,7 +53,8 @@ const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir()
 // Pages d'un niveau connu, servies localement (mêmes fixtures que tests/integration).
 const PAGES_PAR_HOTE = {
   'mairie-exemple.fr': join('legitimes', '01-mairie-contact.html'), // N0
-  'ameli-secure.fr': join('imitations', '02-ameli.html'), // N1
+  // v1.175 (R4) : sous ameli-secure.fr, le nom de la marque dans le domaine porte la page en N2 ; le cas N1 la sert sous un nom neutre.
+  'remboursement-secure.fr': join('imitations', '02-ameli.html'), // N1
   'impots-gouv.fr': null, // N2 par défaut, N3 par score sur /imitation-n3 (géré plus bas)
 };
 async function servirPages(ctx) {
@@ -245,7 +246,7 @@ verifier('page N3 par score : le build d\'essai rend un bandeau N2 (pas le silen
 await servirPages(context);
 const swEssai = context.serviceWorkers()[0];
 await verifierBadge(page, swEssai, 'https://mairie-exemple.fr/contact', '', null, 'badge N0 (page légitime) : aucun badge');
-await verifierBadge(page, swEssai, 'https://ameli-secure.fr/connexion', '!', '#E8A33D', 'badge N1 : « ! » orange');
+await verifierBadge(page, swEssai, 'https://remboursement-secure.fr/connexion', '!', '#E8A33D', 'badge N1 : « ! » orange');
 await verifierBadge(page, swEssai, 'https://impots-gouv.fr/connexion', '!!', '#D9822B', 'badge N2 : « !! » orange foncé');
 await verifierBadge(page, swEssai, 'https://impots-gouv.fr/imitation-n3', '!!', '#D9822B', "badge d'une page N3 par score, build d'essai : « !! » (plafond N2, pas « !!! »)");
 
@@ -296,7 +297,7 @@ try {
   await servirPages(ctxMesure);
   const pageBadges = await ctxMesure.newPage();
   await verifierBadge(pageBadges, sw, 'https://mairie-exemple.fr/contact', 'M', '#6D28D9', 'build de mesure, N0 : « M » violet');
-  await verifierBadge(pageBadges, sw, 'https://ameli-secure.fr/connexion', 'M!', '#E8A33D', 'build de mesure, N1 : « M! »');
+  await verifierBadge(pageBadges, sw, 'https://remboursement-secure.fr/connexion', 'M!', '#E8A33D', 'build de mesure, N1 : « M! »');
   await verifierBadge(pageBadges, sw, 'https://impots-gouv.fr/connexion', 'M!!', '#D9822B', 'build de mesure, N2 : « M!! »');
   await verifierBadge(pageBadges, sw, 'https://impots-gouv.fr/imitation-n3', 'M!!!', '#C0392B', 'build de mesure, page N3 par score : « M!!! » rouge (N3 actif)');
   const pageOptions = await ctxMesure.newPage();

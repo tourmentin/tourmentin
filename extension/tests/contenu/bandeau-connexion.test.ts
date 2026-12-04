@@ -11,6 +11,9 @@ import {
   type ActionsBandeauConnexion,
 } from '../../src/contenu/bandeau-connexion.js';
 import type { EmpreinteMarque } from '../../src/moteur/types.js';
+import { hotesTourmentin, type SorteHote } from '../../src/contenu/bandeau.js';
+
+const hoteDe = (sorte: SorteHote): Element | null => hotesTourmentin(sorte)[0] ?? null;
 
 function installerDocumentGlobal(): Document {
   const dom = new JSDOM('<!doctype html><html><body></body></html>');
@@ -134,9 +137,9 @@ describe('afficherBandeauConnexion — un seul hôte, idempotent, filtré par l\
     const document = installerDocumentGlobal();
     afficherBandeauConnexion('exemple.fr', actions());
     afficherBandeauConnexion('exemple.fr', actions());
-    expect(document.querySelectorAll('#tourmentin-bandeau-connexion')).toHaveLength(1);
+    expect(hotesTourmentin('connexion')).toHaveLength(1);
     retirerBandeauConnexion();
-    expect(document.getElementById('tourmentin-bandeau-connexion')).toBeNull();
+    expect(hoteDe('connexion')).toBeNull();
   });
 
   it('un second affichage identique ne touche pas au DOM (pas de boucle d\'analyse)', () => {
@@ -156,7 +159,7 @@ describe('afficherBandeauConnexion — un seul hôte, idempotent, filtré par l\
     const racine = racineOuverte(document);
     construireContenuBandeauConnexion(racine, 'exemple.fr', { ...a, fermer: () => { retirerBandeauConnexion(); a.fermer(); } });
     clic(document, racine.querySelector('.fermer')!);
-    expect(document.getElementById('tourmentin-bandeau-connexion')).toBeNull();
+    expect(hoteDe('connexion')).toBeNull();
     expect(a.fermer).toHaveBeenCalled();
   });
 
@@ -177,7 +180,7 @@ describe('afficherBandeauConnexion — un seul hôte, idempotent, filtré par l\
     const marque = { id: 'impots-gouv', libelle: 'Impôts', domaines: ['impots.gouv.fr'], domainePrincipal: 'impots.gouv.fr' } as EmpreinteMarque;
     afficherBandeauConnexion('exemple.fr', actions());
     afficherBandeauN2(marque, 'faux.fr');
-    expect(document.querySelectorAll('#tourmentin-bandeau-connexion')).toHaveLength(1);
-    expect(document.querySelectorAll('#tourmentin-bandeau-n2')).toHaveLength(1);
+    expect(hotesTourmentin('connexion')).toHaveLength(1);
+    expect(hotesTourmentin('n2')).toHaveLength(1);
   });
 });

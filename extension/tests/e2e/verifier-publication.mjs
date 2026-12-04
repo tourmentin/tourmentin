@@ -36,7 +36,7 @@ const H_NOUVEAU = 'nouveau-pub-tmt.fr';
 const H_FAUX = 'faux-pub-tmt.fr';
 const H_AUTRE = 'inconnu-pub-tmt.fr';
 const H_REPERTORIE = 'www.repertorie-pub-tmt.fr'; // 14.44 : importé comme « répertorié » (vert pâle)
-const H_REPERTORIE_N1 = 'ameli-secure.fr'; // 14.44 : répertorié, mais la page imite ameli (N1) : N1 l'emporte sur le vert pâle
+const H_REPERTORIE_N1 = 'remboursement-secure.fr'; // v1.175 : nom sans la marque (sous ameli-secure.fr, R4 porte la page en N2). 14.44 : répertorié, mais la page imite ameli (N1) : N1 l'emporte sur le vert pâle
 const PAGE_N1 = readFileSync(join(EXT, 'tests', 'pages', 'imitations', '02-ameli.html'), 'utf8');
 const H_N2 = 'impots-gouv.fr'; // imitation FORTE hors socle (fixture 01-impots-gouv.html, score 177) : reste N2 sous M6
 const H_N2_FAIBLE = 'impot-gouv.fr'; // imitation plus faible (page en ligne) : M6 peut la faire passer sous le seuil, constat consigné
@@ -143,12 +143,12 @@ try {
 
   // 4. signature locale par l'outil réel
   const sortieDossier = join(dossierPubli);
-  const fois1 = outil('publier', '--export', join(TMP, 'export-1.json'), '--cle', fichierCle, '--sortie', sortieDossier, '--oui');
+  const fois1 = outil('publier', '--export', join(TMP, 'export-1.json'), '--cle', fichierCle, '--sortie', sortieDossier, '--oui', '--premiere');
   const off1 = JSON.parse(readFileSync(join(sortieDossier, 'officiels.json'), 'utf8'));
   const fra1 = JSON.parse(readFileSync(join(sortieDossier, 'frauduleux.json'), 'utf8'));
   verifier('outil : première publication, version AAAA.MM.001, différence affichée', /^\d{4}\.\d{2}\.001$/.test(off1.version) && /\+ www\.officiel-pub-tmt\.fr/.test(fois1) && fra1.liste === 'frauduleux', off1.version);
   verifier('outil : les fichiers publiés ne contiennent ni identifiant de compte ni clé privée', !/TEST_publication|PRIVATE/.test(JSON.stringify(off1) + JSON.stringify(fra1)));
-  verifier('outil : refuse la mauvaise phrase de passe', (() => { try { execFileSync('node', ['outils/publier.ts', 'publier', '--export', join(TMP, 'export-1.json'), '--cle', fichierCle, '--sortie', join(TMP, 'x'), '--oui'], { cwd: LISTES, env: { ...process.env, TMT_PHRASE_DE_PASSE: 'une-autre-phrase-de-passe' }, encoding: 'utf8', stdio: 'pipe' }); return false; } catch (e) { return /phrase de passe incorrecte/.test(String(e.stderr)); } })());
+  verifier('outil : refuse la mauvaise phrase de passe', (() => { try { execFileSync('node', ['outils/publier.ts', 'publier', '--export', join(TMP, 'export-1.json'), '--cle', fichierCle, '--sortie', join(TMP, 'x'), '--oui', '--premiere'], { cwd: LISTES, env: { ...process.env, TMT_PHRASE_DE_PASSE: 'une-autre-phrase-de-passe' }, encoding: 'utf8', stdio: 'pipe' }); return false; } catch (e) { return /phrase de passe incorrecte/.test(String(e.stderr)); } })());
 
   // 5. AUTRE profil de navigateur, build d'essai de publication, vraie popup
   context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'tourmentin-pub-b-')), {

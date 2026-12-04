@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { chargerSocle, configParDefaut, construireListes } from '../../src/listes/chargement.js';
 
 describe('chargerSocle (fichier réellement publié par listes/outils/generer.ts)', () => {
-  it('charge les 9 marques actives, déjà au format EmpreinteMarque (projection, spec v1.5)', () => {
+  it('charge les 13 marques actives, déjà au format EmpreinteMarque (projection, spec v1.5)', () => {
     const socle = chargerSocle();
-    expect(socle.length).toBe(9);
+    expect(socle.length).toBe(13);
     for (const empreinte of socle) {
       expect(typeof empreinte.id).toBe('string');
       expect(Array.isArray(empreinte.termesForts)).toBe(true);
@@ -26,7 +26,7 @@ describe('chargerSocle (fichier réellement publié par listes/outils/generer.ts
 describe('construireListes / configParDefaut', () => {
   it('construit des Listes exploitables par analyser(), le socle chargé et le reste vide', () => {
     const listes = construireListes();
-    expect(listes.socle.length).toBe(9);
+    expect(listes.socle.length).toBe(13);
     expect(listes.revocation).toEqual([]);
     expect(listes.exclusionsPersonnelles).toEqual([]);
     expect(listes.communautaireValidee).toEqual([]);

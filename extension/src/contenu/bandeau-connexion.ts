@@ -14,7 +14,7 @@
 // Aucune valeur de champ n'est lue ici. Racine Shadow DOM fermée, comme le
 // bandeau N2 : la page ne lit ni ne manipule ce contenu.
 import { construireConfirmation, messageResultat, TEXTE_NON_TRANSMIS, type ApercuDeclaration, type ResultatConfirmation } from '../ui/confirmation.js';
-import { ID_HOTE_CONNEXION } from './bandeau.js';
+import { SORTE_HOTE_CONNEXION, creerHoteTourmentin, hoteToujoursAffiche } from './bandeau.js';
 
 export interface ActionsBandeauConnexion {
   fermer: () => void;
@@ -129,18 +129,20 @@ export function construireContenuBandeauConnexion(racine: ShadowRoot, hoteReel: 
 }
 
 let cleAffichee: string | undefined;
+let hoteAffiche: HTMLElement | undefined;
 
 export function retirerBandeauConnexion(): void {
-  document.getElementById(ID_HOTE_CONNEXION)?.remove();
+  hoteAffiche?.remove();
+  hoteAffiche = undefined;
   cleAffichee = undefined;
 }
 
 /** Affiche le bandeau ; idempotent pour un même hôte (ne touche pas au DOM s'il est déjà là, pour ne pas relancer d'analyse). */
 export function afficherBandeauConnexion(hoteReel: string, actions: ActionsBandeauConnexion): void {
-  if (cleAffichee === hoteReel && document.getElementById(ID_HOTE_CONNEXION)) return;
+  if (cleAffichee === hoteReel && hoteToujoursAffiche(hoteAffiche)) return;
   retirerBandeauConnexion();
-  const hote = document.createElement('div');
-  hote.id = ID_HOTE_CONNEXION;
+  const hote = creerHoteTourmentin(SORTE_HOTE_CONNEXION);
+  hoteAffiche = hote;
   const racine = hote.attachShadow({ mode: 'closed' });
   construireContenuBandeauConnexion(racine, hoteReel, {
     ...actions,

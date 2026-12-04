@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { construireListes } from '../../src/listes/chargement.js';
-import { listesAvecPublication } from '../../src/listes/publication.js';
+import { AGE_MAX_LISTE_MS, lireCorpsBorne, listePerimee, listesAvecPublication } from '../../src/listes/publication.js';
 
 const liste = (entrees: { hote: string; marque?: string; statut?: 'repertorie' }[]) => ({ liste: 'officiels' as const, version: '2026.10.001', genereLe: '2026-10-06T00:00:00.000Z', entrees });
 
@@ -50,5 +50,26 @@ describe('listesAvecPublication (14.33 F)', () => {
     const l = listesAvecPublication(base, { officiels: liste([{ hote: 'a.fr', marque: 'caf' }, { hote: 'b.fr' }]) });
     expect(l.communautaireValidee).toEqual(['a.fr', 'b.fr']);
     expect(l.communautaireMarques).toEqual({ 'a.fr': 'caf' });
+  });
+});
+
+describe('audit E10 (v1.176) — lecture bornée et âge des listes', () => {
+  const flux = (morceaux: string[]): ReadableStream<Uint8Array> => new ReadableStream({
+    start(c) { for (const m of morceaux) c.enqueue(new TextEncoder().encode(m)); c.close(); },
+  });
+  it('lit un corps sous la limite, même en plusieurs morceaux', async () => {
+    expect(await lireCorpsBorne(flux(['{"a":', '1}']), 100)).toBe('{"a":1}');
+  });
+  it('abandonne au-delà de la limite, sans faire confiance à content-length', async () => {
+    expect(await lireCorpsBorne(flux(['x'.repeat(60), 'y'.repeat(60)]), 100)).toBeNull();
+  });
+  it('corps absent : rien', async () => {
+    expect(await lireCorpsBorne(null, 100)).toBeNull();
+  });
+  it('liste de plus de 6 mois ou date illisible : signalée ancienne ; récente : non', () => {
+    const maintenant = Date.parse('2026-12-04T00:00:00Z');
+    expect(listePerimee('2026-11-01T00:00:00Z', maintenant)).toBe(false);
+    expect(listePerimee(new Date(maintenant - AGE_MAX_LISTE_MS - 1).toISOString(), maintenant)).toBe(true);
+    expect(listePerimee('hier', maintenant)).toBe(true);
   });
 });

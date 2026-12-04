@@ -12,7 +12,7 @@
 // Stateless (règle 7) : tout l'état est dans chrome.storage.local.
 import type { Listes } from '../moteur/types.js';
 import { construireListes } from '../listes/chargement.js';
-import { listesAvecPublication, type EtatPublication } from '../listes/publication.js';
+import { TAILLE_MAX_LISTE, lireCorpsBorne, listePerimee, listesAvecPublication, type EtatPublication } from '../listes/publication.js';
 import { verifierListeSignee, type NomListe } from '../listes/verification.js';
 import { CLE_PUBLIQUE_LISTES, URL_PUBLICATION } from '../version-publication.js';
 
@@ -47,8 +47,9 @@ async function telecharger(nom: NomListe): Promise<string | null> {
     });
     if (!r.ok) return null;
     const taille = Number(r.headers.get('content-length') ?? '0');
-    if (taille > 2_000_000) return null;
-    return await r.text();
+    if (taille > TAILLE_MAX_LISTE) return null;
+    // E10 : lecture bornée même sans content-length (ou s'il ment).
+    return await lireCorpsBorne(r.body, TAILLE_MAX_LISTE);
   } catch {
     return null;
   }
@@ -58,28 +59,32 @@ async function telecharger(nom: NomListe): Promise<string | null> {
 export async function actualiserListesSignees(): Promise<void> {
   if (URL_PUBLICATION === '') return;
   for (const nom of NOMS) {
-    const etat = await lireEtatPublication();
-    const texte = await telecharger(nom);
-    const rejets = { ...etat.rejets };
-    const verifieLe = { ...etat.verifieLe };
-    let suivant: EtatPublication = etat;
-    if (texte === null) {
-      rejets[nom] = 'reseau';
-    } else {
-      const r = await verifierListeSignee(texte, nom, CLE_PUBLIQUE_LISTES, etat[nom]?.version ?? null);
-      if (r.ok) {
-        suivant = { ...etat, [nom]: r.liste };
-        delete rejets[nom];
-        verifieLe[nom] = new Date().toISOString();
-      } else if (r.code === 'identique') {
-        delete rejets[nom];
-        verifieLe[nom] = new Date().toISOString();
-      } else {
-        rejets[nom] = r.code;
-      }
-    }
-    await chrome.storage.local.set({ [CLE_STOCKAGE]: { ...suivant, rejets, verifieLe } satisfies EtatPublication });
+    // E10 : une erreur sur une liste (stockage plein, réponse inattendue) n'arrête pas l'autre et ne remonte pas.
+    await actualiserUneListe(nom).catch(() => {});
   }
+}
+
+async function actualiserUneListe(nom: NomListe): Promise<void> {
+  const etat = await lireEtatPublication();
+  const texte = await telecharger(nom);
+  const rejets = { ...etat.rejets };
+  const verifieLe = { ...etat.verifieLe };
+  let suivant: EtatPublication = etat;
+  if (texte === null) {
+    rejets[nom] = 'reseau';
+  } else {
+    const r = await verifierListeSignee(texte, nom, CLE_PUBLIQUE_LISTES, etat[nom]?.version ?? null);
+    if (r.ok || r.code === 'identique') {
+      if (r.ok) suivant = { ...etat, [nom]: r.liste };
+      delete rejets[nom];
+      const appliquee = suivant[nom];
+      if (appliquee && listePerimee(appliquee.genereLe, Date.now())) rejets[nom] = 'perimee';
+      verifieLe[nom] = new Date().toISOString();
+    } else {
+      rejets[nom] = r.code;
+    }
+  }
+  await chrome.storage.local.set({ [CLE_STOCKAGE]: { ...suivant, rejets, verifieLe } satisfies EtatPublication });
 }
 
 /** Toutes les heures (14.20 F, cadence de revocation.json) ; recréée à chaque démarrage, une alarme ne survivant pas toujours au navigateur. */

@@ -32,7 +32,17 @@ echo Les différences avec la publication précédente vont s'afficher, puis une
 echo puis votre phrase de passe, sans affichage à l'écran.
 echo.
 if not exist "%SORTIE%" mkdir "%SORTIE%"
-node outils\publier.ts publier --export "%EXPORT%" --cle "%CLE%" --sortie "%SORTIE%"
+rem Audit L3 (spec 14.96) : sans listes précédentes dans le dossier, la version repartirait de zéro et les extensions la refuseraient.
+set "PREMIERE="
+if exist "%SORTIE%\officiels.json" goto signer
+if exist "%SORTIE%\frauduleux.json" goto signer
+echo ATTENTION : aucune liste déjà publiée dans %SORTIE%.
+echo Si vous avez déjà publié des listes, ARRÊTEZ ici (tapez autre chose) : le dossier a changé ou a été vidé.
+set /p "REPONSE=S'il s'agit vraiment de la toute première publication, tapez PREMIERE : "
+if /i not "%REPONSE%"=="PREMIERE" goto echec
+set "PREMIERE=--premiere"
+:signer
+node outils\publier.ts publier --export "%EXPORT%" --cle "%CLE%" --sortie "%SORTIE%" %PREMIERE%
 if errorlevel 1 goto echec
 echo.
 echo Listes signées écrites dans %SORTIE%

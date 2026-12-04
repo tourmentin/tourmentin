@@ -5,7 +5,15 @@
 // et tout élément masqué. Tronqué à 20 000 caractères en gardant le DÉBUT :
 // les marqueurs de marque sont en haut de page (5.3).
 const LONGUEUR_MAX_TEXTE_VISIBLE = 20_000;
-const BALISES_EXCLUES = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT']);
+// Audit du 27/11/2026 (E7), spec 14.95 : TEXTAREA et zones éditables (contenteditable) sont exclues. Ce que
+// l'usager y tape est dans le DOM ; sans cette exclusion, sa saisie entrait dans le texte visible, donc dans
+// le texte joint à une déclaration envoyée (14.19 B). Un <input> ne porte pas sa valeur dans le DOM.
+const BALISES_EXCLUES = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA']);
+
+function estEditable(element: Element): boolean {
+  const valeur = element.getAttribute('contenteditable');
+  return valeur !== null && valeur.toLowerCase() !== 'false';
+}
 
 function estMasque(element: Element): boolean {
   if (element.hasAttribute('hidden')) return true;
@@ -25,7 +33,7 @@ function texteDe(noeud: Node): string {
     return '';
   }
   const element = noeud as Element;
-  if (BALISES_EXCLUES.has(element.tagName) || estMasque(element)) {
+  if (BALISES_EXCLUES.has(element.tagName) || estEditable(element) || estMasque(element)) {
     return '';
   }
 

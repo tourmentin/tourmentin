@@ -233,6 +233,17 @@ describe('construireEntreeAnalyse — formulaires implicites, champs hors <form>
     }
   });
 
+  it('audit E2 : un mot de passe hors <form> est retenu même avec id/name de recherche ou dans role=search', () => {
+    for (const html of [
+      '<div><input type="password" id="q"></div>',
+      '<div><input type="password" name="search"></div>',
+      '<div role="search"><input type="password" name="p"></div>',
+    ]) {
+      const champs = construireEntreeAnalyse(docDe(html)).formulaires.flatMap((f) => f.champs);
+      expect(champs.map((c) => c.type), html).toEqual(['password']);
+    }
+  });
+
   it('négatif : champ masqué (display:none) hors <form> écarté', () => {
     const doc = docDe('<div><input type="password" name="p" style="display:none"></div>');
     expect(construireEntreeAnalyse(doc).formulaires.flatMap((f) => f.champs)).toHaveLength(0);

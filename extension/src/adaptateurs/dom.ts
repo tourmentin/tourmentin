@@ -11,6 +11,7 @@ import type { ChampFormulaire, EntreeAnalyse, FormulaireNormalise, LienNormalise
 import { chargerSocle } from '../listes/chargement.js';
 import { extraireTexteVisible } from './texte-visible.js';
 import { selectionnerProfond } from './shadow.js';
+import { bornerEntree } from '../moteur/bornes.js';
 
 const CHAMPS_SAISIE = 'input, textarea, select';
 
@@ -151,6 +152,9 @@ function estDansFormulaire(e: Element): boolean {
 }
 
 function estChampRecherche(e: Element, champ: ChampFormulaire): boolean {
+  // Audit du 27/11/2026 (E2) : un champ mot de passe n'est JAMAIS un champ de recherche, quels que soient son
+  // id, son name ou son conteneur (sinon `<div role="search"><input type="password" id="q">` échappait à l'analyse).
+  if (champ.type === 'password') return false;
   if (champ.type === 'search') return true;
   if (e.closest('[role="search"]')) return true;
   const nom = (champ.nom ?? '').toLowerCase();
@@ -273,8 +277,9 @@ function lienDe(a: HTMLAnchorElement): LienNormalise | null {
   };
 }
 
+/** E3 (audit du 27/11/2026) : bornée avant envoi (500 liens, 50 formulaires, 100 champs par formulaire...), voir moteur/bornes.ts. */
 export function construireEntreeAnalyse(document: Document): EntreeAnalyse {
-  return {
+  return bornerEntree({
     source: 'page',
     url: urlDe(document),
     titre: document.title,
@@ -296,5 +301,5 @@ export function construireEntreeAnalyse(document: Document): EntreeAnalyse {
     // Signaux comportementaux du 5.9 : lot L8.
     comportements: [],
     horodatage: Date.now(),
-  };
+  });
 }

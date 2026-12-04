@@ -3,8 +3,9 @@
 // Lot L2, livrable 1 : agrège listes/socle/*.json en un unique listes/publie/socle.json.
 // N'inclut que les marques actives (schema.ts : estActive), et projette
 // chacune vers le seul contrat publié (projection.ts) : le fichier produit
-// n'est pas une copie des fichiers sources (5.3, spec v1.5). Ne signe pas —
-// voir signer.ts.
+// n'est pas une copie des fichiers sources (5.3, spec v1.5). Ne signe pas : un fichier
+// embarqué dans le paquet tient son intégrité de la signature du store ; les listes
+// téléchargées sont signées par publier.ts (spec 14.33).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +74,5 @@ if (estAppeleDirectement(import.meta.url)) {
   mkdirSync(dirname(FICHIER_PUBLIE_DEFAUT), { recursive: true });
   writeFileSync(FICHIER_PUBLIE_DEFAUT, `${JSON.stringify(socle, null, 2)}\n`, 'utf8');
   console.log(`socle.json généré (non signé) : ${socle.entrees.length} marque(s) active(s), version ${socle.version}`);
-  console.log("Lancer 'npm run signer' pour produire la version signée.");
 }
 /* v8 ignore stop */
