@@ -52,14 +52,16 @@ if (xpi) {
 }
 
 const date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
-const blocFirefox = xpi
-  ? `<p><a class="bouton" href="${BASE}Tourmentin-essai-${version}.xpi">Télécharger Tourmentin pour Firefox (version ${version})</a></p>
+// 14.91 : fiche publique sur le catalogue officiel de Mozilla (addons.mozilla.org, id 3093181), adresse renvoyée par l'API v5.
+const AMO = 'https://addons.mozilla.org/fr/firefox/addon/3666fabf2dcc44e1a6da/';
+const blocFirefox = `<p><a class="bouton" href="${AMO}">Installer depuis le catalogue de Mozilla</a></p>
       <ol>
-        <li>Cliquez sur le lien ci-dessus. Firefox demande l'autorisation d'ajouter l'extension : acceptez.</li>
+        <li>Cliquez sur le bouton ci-dessus : la page de Tourmentin s'ouvre sur addons.mozilla.org, le catalogue officiel des extensions Firefox.</li>
+        <li>Cliquez sur « Ajouter à Firefox », puis acceptez l'autorisation demandée.</li>
         <li>Une page de Tourmentin s'ouvre : lisez l'avertissement, puis cliquez sur « J'ai compris ».</li>
       </ol>
-      <p>Le fichier est signé par Mozilla. Firefox vérifie lui-même les mises à jour une fois par jour environ et installe les nouvelles versions tout seul.</p>`
-  : `<p><strong>Bientôt.</strong> Le fichier pour Firefox n'est pas encore disponible : Firefox n'installe que des extensions signées par Mozilla, et la signature n'est pas encore faite. Cette page sera mise à jour.</p>`;
+      <p>Tourmentin a été examiné et publié par Mozilla. Firefox installe ensuite les nouvelles versions tout seul.</p>${xpi ? `
+      <p>Autre possibilité : <a href="${BASE}Tourmentin-essai-${version}.xpi">télécharger directement le fichier pour Firefox (version ${version})</a>, signé par Mozilla. Il arrive un peu avant la version du catalogue, qui passe d'abord par l'examen de Mozilla.</p>` : ''}`;
 
 const html = `<!doctype html>
 <html lang="fr">

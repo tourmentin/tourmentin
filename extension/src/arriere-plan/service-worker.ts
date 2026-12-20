@@ -32,6 +32,7 @@ import type { EntreeAnalyse, Verdict } from '../moteur/types.js';
 import { construireEntreeJournal, estEligibleAuJournalAutomatique, purgerJournal, type EntreeJournal } from './journal.js';
 import { apercuSignalement, construireEntreeSignalement, purgerSignalements, type EntreeSignalement } from './signalements.js';
 import { determinerStatut, statutSansVerdict, type StatutAffiche } from './statut.js';
+import { CHEMINS_ICONE, iconeOnglet, type JeuIcone } from './icone.js';
 import {
   MODE_AVERTISSEMENT_PAR_DEFAUT,
   ajouterHoteVu,
@@ -151,6 +152,8 @@ async function viderEtatOngletMaintenant(tabId: number): Promise<void> {
   // Une navigation efface l'état : le badge de la page précédente ne doit pas
   // rester affiché sur la nouvelle, même avant que son propre verdict n'arrive.
   void chrome.action.setBadgeText({ tabId, text: BUILD_DE_MESURE ? 'M' : '' }).catch(() => {});
+  // 14.98 H : le bouclier de la page précédente ne doit pas rester non plus.
+  appliquerIcone(tabId, 'normale');
 }
 
 async function resoudreTabId(sender: chrome.runtime.MessageSender, motifUrl?: string): Promise<number | undefined> {
@@ -275,16 +278,26 @@ async function traiterAnalyseFrame(entree: EntreeAnalyse, tabId: number, frameId
     }
   }
 
+  // En N0, le statut affiché sert à deux décisions : le bouclier de l'icône (14.98 H) et le bandeau de connexion (14.22 B).
+  const urlAnalysee = entreeFusionnee.url;
+  let statutN0: StatutAffiche | null = null;
+  let reglagesN0: Reglages | null = null;
+  if (urlAnalysee && verdict.niveau === 'N0') {
+    reglagesN0 = await lireReglages();
+    const cible = { hote: urlAnalysee.hote, schema: urlAnalysee.schema, domaineEnregistrable: urlAnalysee.domaineEnregistrable };
+    statutN0 = determinerStatut(verdict, cible, listes, await lireSignalements(), reglagesN0.modeEnvoi);
+  }
+
   appliquerBadge(tabId, verdict.niveau);
+  appliquerIcone(tabId, iconeOnglet(verdict.niveau, statutN0?.code ?? null));
 
   // 14.22 B : la décision d'afficher le bandeau de connexion est prise ici.
   let bandeauConnexion: { hote: string } | undefined;
-  const urlAnalysee = entreeFusionnee.url;
-  if (urlAnalysee && verdict.niveau === 'N0') {
-    const reglages = await lireReglages();
+  if (urlAnalysee && statutN0 && reglagesN0) {
+    const reglages = reglagesN0;
     if (reglages.avertirConnexion !== 'jamais') {
-      const cible = { hote: urlAnalysee.hote, schema: urlAnalysee.schema, domaineEnregistrable: urlAnalysee.domaineEnregistrable };
-      const statut = determinerStatut(verdict, cible, listes, await lireSignalements(), reglages.modeEnvoi);
+      const cible = { hote: urlAnalysee.hote };
+      const statut = statutN0;
       if (doitAfficherBandeauConnexion(statut, reglages.avertirConnexion, await hoteDejaVu(cible.hote))) {
         bandeauConnexion = { hote: cible.hote };
         await memoriserHoteVu(cible.hote);
@@ -320,6 +333,14 @@ const BADGE_PAR_NIVEAU: Record<Verdict['niveau'], { texte: string; couleur: stri
 // niveaux, N0 compris — une marque « M » violette que le build d'essai ne
 // porte jamais.
 const COULEUR_BADGE_MESURE = '#6D28D9';
+
+// 14.98 H (lot V2) : bouclier vert sur la voile du logo sur un site officiel ; icône normale partout ailleurs. Chemins
+// depuis la racine de l'extension (« / » en tête : le service worker est servi depuis la racine, mais on ne dépend
+// pas de son emplacement).
+function appliquerIcone(tabId: number, jeu: JeuIcone): void {
+  const chemins = Object.fromEntries(Object.entries(CHEMINS_ICONE[jeu]).map(([taille, chemin]) => [taille, `/${chemin}`]));
+  void chrome.action.setIcon({ tabId, path: chemins }).catch(() => {});
+}
 
 function appliquerBadge(tabId: number, niveau: Verdict['niveau']): void {
   const badge = BADGE_PAR_NIVEAU[niveau];

@@ -57,6 +57,23 @@ function configPublication(mesure: boolean): { define: Record<string, string>; e
   return { define, essaiLocal };
 }
 
+/**
+ * 14.98 H (lot V2) : les images du bouclier « officiel » ne sont citées par aucun manifeste (le service worker les
+ * pose par chrome.action.setIcon) ; crx() ne copie que les fichiers cités. Ce plugin les émet au même chemin que
+ * dans src/, celui de CHEMINS_ICONE (src/arriere-plan/icone.ts). Aucune ressource exposée aux pages web.
+ */
+function copierIconesOfficiel(): Plugin {
+  return {
+    name: 'tourmentin:icones-officiel',
+    generateBundle() {
+      for (const taille of [16, 32, 48, 128]) {
+        const fileName = `src/icones/icone-officiel-${taille}.png`;
+        this.emitFile({ type: 'asset', fileName, source: readFileSync(new URL(`./${fileName}`, import.meta.url)) });
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Browser (type de crx()) n'est pas exporté par @crxjs/vite-plugin au 12/09/2026.
   const browser: 'chrome' | 'firefox' = mode === 'firefox' ? 'firefox' : 'chrome';
@@ -75,6 +92,6 @@ export default defineConfig(({ mode }) => {
       outDir: `dist/${browser}-${publication.essaiLocal ? 'publication-test' : mesure ? 'mesure' : process.env.TOURMENTIN_FIREFOX_LISTE === '1' && browser === 'firefox' ? 'amo-liste' : 'essai'}`,
       emptyOutDir: true,
     },
-    plugins: [crx({ manifest, browser }), corrigerPersistanceFirefox(browser)],
+    plugins: [crx({ manifest, browser }), corrigerPersistanceFirefox(browser), copierIconesOfficiel()],
   };
 });

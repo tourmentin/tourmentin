@@ -37,4 +37,16 @@ if (compiles.some((t) => /127\.0\.0\.1:\d{2,5}\//.test(t))) {
   console.error(`REFUS : dist/${NOM} porte une adresse de publication locale (build d'essai de bout en bout) — NE PAS DISTRIBUER.`);
   process.exit(1);
 }
-console.log(`OK : dist/${NOM} porte le plafond N2 (N3 par score éteint), prêt pour la remise.`);
+// 14.98 H (lot V2) : les quatre images du bouclier « officiel » sont dans le build, et aucune n'est exposée aux pages
+// web (une ressource accessible permettrait à un site de détecter l'extension).
+const manquantes = [16, 32, 48, 128].map((t) => `src/icones/icone-officiel-${t}.png`).filter((f) => !existsSync(join(DOSSIER, f)));
+if (manquantes.length) {
+  console.error(`REFUS : dist/${NOM} n'a pas les icônes du bouclier officiel : ${manquantes.join(', ')}.`);
+  process.exit(1);
+}
+const war = JSON.stringify(JSON.parse(readFileSync(join(DOSSIER, 'manifest.json'), 'utf8')).web_accessible_resources ?? []);
+if (/icone-officiel/.test(war)) {
+  console.error(`REFUS : dist/${NOM} expose les icônes du bouclier aux pages web (web_accessible_resources).`);
+  process.exit(1);
+}
+console.log(`OK : dist/${NOM} porte le plafond N2 (N3 par score éteint) et les icônes du bouclier officiel, prêt pour la remise.`);

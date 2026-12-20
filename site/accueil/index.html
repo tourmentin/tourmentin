@@ -52,6 +52,7 @@ a{color:inherit}
 .bouton:hover{background:#ff8040}
 .lien-clair{color:#F4F8F9;font-weight:600}
 .note-essai{margin-top:1.75rem;font-size:.92rem;color:#A9C1CA;max-width:34rem}
+.note-essai a{color:#F4F8F9}
 
 /* Sections */
 section{padding:4rem 0}
@@ -192,7 +193,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:1.25rem}
         <a class="bouton" href="/installer">Installer Tourmentin</a>
         <a class="lien-clair" href="#histoire">Pourquoi je l'ai créé</a>
       </div>
-      <p class="note-essai">Pour Chrome, Brave et Firefox. Gratuite, libre (licence AGPL-3.0) et sans publicité.</p>
+      <p class="note-essai">Pour Chrome, Brave et Firefox ; sur Firefox, Tourmentin est dans le <a href="https://addons.mozilla.org/fr/firefox/addon/3666fabf2dcc44e1a6da/">catalogue officiel de Mozilla</a>. Gratuite, libre (licence AGPL-3.0) et sans publicité.</p>
     </div>
   </div>
 </header>
@@ -238,6 +239,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:1.25rem}
       <div class="texte">
         <h2>Un coup d'œil sur l'icône suffit</h2>
         <p class="secondaire">Sur chaque page, Tourmentin vous dit ce qu'il sait de l'adresse. Il ne bloque rien et ne décide pas à votre place : il vous montre ce qu'il a vu.</p>
+        <p class="secondaire">Sur un site officiel vérifié, l'icône de Tourmentin porte un petit bouclier vert sur sa voile : vous le voyez dans la barre du navigateur, sans rien ouvrir. Au moindre doute, le bouclier disparaît et un point d'exclamation prend sa place.</p>
         <p class="secondaire">Les imitations sont repérées par l'analyse de la page elle-même, y compris quand le faux site vient d'être créé et ne figure encore sur aucune liste noire.</p>
         <p class="secondaire">Sur une page de connexion que Tourmentin ne connaît pas, un bandeau discret vous rappelle de vérifier l'adresse. Il s'affiche une fois par site, et vous pouvez le régler.</p>
       </div>
@@ -246,7 +248,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:1.25rem}
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#13283B" stroke="#7FD6D0" stroke-opacity=".6"/><path d="M14 6 V24" stroke="#EEF3F4" stroke-width="1.6"/><path d="M15 7 C22.5 11 25.5 17.5 24 23 H15 Z" fill="#FFFFFF"/><path d="M13 10 C9 14.5 8 19 9 22.5 H13 Z" fill="#EEF3F4" fill-opacity=".8"/><path d="M7 26 C10 24.6 12.5 27.2 16 26 S22 24.6 25 26" fill="none" stroke="#FF6B1A" stroke-width="1.6" stroke-linecap="round"/></svg>
           Tourmentin
         </div>
-        <div class="statut"><div class="barre b-verifie"></div><div><strong>Site officiel vérifié : Impôts / DGFiP</strong><span>sur impots.gouv.fr</span></div></div>
+        <div class="statut"><div class="barre b-verifie"></div><div><strong>Site officiel vérifié : Impôts / DGFiP</strong><span>sur impots.gouv.fr, avec le bouclier vert sur l'icône</span></div></div>
         <div class="statut"><div class="barre b-repertorie"></div><div><strong>Site répertorié par Tourmentin (source publique)</strong><span>sur le site de votre mairie</span></div></div>
         <div class="statut"><div class="barre b-prudence"></div><div><strong>Site inconnu : prudence avant de saisir vos informations</strong><span>sur une page de connexion que Tourmentin ne connaît pas</span></div></div>
         <div class="statut"><div class="barre b-ressemble"></div><div><strong>Ce site ressemble à Impôts / DGFiP, mais ce n'est pas son adresse officielle</strong><span>sur impots-gouv-espace.fr</span></div></div>
