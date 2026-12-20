@@ -23,7 +23,7 @@ const out = {
   version: {
     custom_license: { name: { 'en-US': 'AGPL-3.0-or-later' }, text: { 'en-US': licence } },
     approval_notes: readFileSync(new URL('./notes-examinateur.md', import.meta.url), 'utf8'),
-    release_notes: { fr: "Détection renforcée des sites qui imitent un service public (nom de la marque dans l'adresse, lettres déguisées, caractères invisibles), moins de rapprochements à tort avec des sites sans rapport, et résistance accrue aux pages hostiles. Aucune donnée supplémentaire n'est collectée." },
+    release_notes: { fr: "Sur un site officiel vérifié, l'icône de Tourmentin porte désormais un petit bouclier vert : vous le voyez dans la barre d'outils sans rien ouvrir. Il disparaît au moindre doute. La liste des sites officiels s'enrichit (logiciels de paie et de comptabilité, messageries, banques, hôtellerie, services publics). Aucune donnée supplémentaire n'est collectée." },
   },
   eula_policy: { privacy_policy: { fr: politique } },
 };

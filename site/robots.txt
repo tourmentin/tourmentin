@@ -1,0 +1,8 @@
+# tourmentin.fr : tout le site public peut être indexé ; l'espace contributeurs et l'API ne le sont pas.
+User-agent: *
+Disallow: /gestion
+Disallow: /api/
+Disallow: /wp-admin/
+Disallow: /wp-login.php
+
+Sitemap: https://tourmentin.fr/sitemap.xml
